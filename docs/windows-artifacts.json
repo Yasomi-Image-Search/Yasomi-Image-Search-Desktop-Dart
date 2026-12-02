@@ -1,0 +1,77 @@
+[
+  {
+    "file": "dartjni.dll",
+    "bytes": 61952,
+    "sha256": "d58847f7eedc509fa3ddc9479c0be6cfd4c40ec41ea5fee63973dc8b2763f8b7"
+  },
+  {
+    "file": "flutter_windows.dll",
+    "bytes": 21332480,
+    "sha256": "a82241d4c548ac20229eb8a46e7442c22e6b94f1f1415369c3813e903a345d1e"
+  },
+  {
+    "file": "url_launcher_windows_plugin.dll",
+    "bytes": 98304,
+    "sha256": "100f97b162726a3685f5138c10d512cbf57df26cfcb8353623b5fa440950a113"
+  },
+  {
+    "file": "yasomi_desktop.exe",
+    "bytes": 64000,
+    "sha256": "bc21fc030ed2917fc1b99f5f627eb4c1e5af76f19218dcafbdefa2f2380bcea9"
+  },
+  {
+    "file": "yasomi_native.dll",
+    "bytes": 6952960,
+    "sha256": "03e81a37c7b0f6998d3b1ed13e5af4797e7e2d3770ab6c60d73e3e8029574478"
+  },
+  {
+    "file": "data\\app.so",
+    "bytes": 6882264,
+    "sha256": "3090e68cc92207d8af90967232a90b6d6d0d016c81e41afb6cf53fc43c2cd1fb"
+  },
+  {
+    "file": "data\\icudtl.dat",
+    "bytes": 864880,
+    "sha256": "325a86063d26334c2eabe1743cea073b612540fbf3d8fc2ef0b5708e3763a8c7"
+  },
+  {
+    "file": "data\\flutter_assets\\AssetManifest.bin",
+    "bytes": 107,
+    "sha256": "c80dcfdb2ebd8151bb5656c4473b6e24daf5cd8b14100d0ea8e8e63dc03fd7e9"
+  },
+  {
+    "file": "data\\flutter_assets\\FontManifest.json",
+    "bytes": 82,
+    "sha256": "28b1eb2b3d2e1ad60b8c8b0f9100b1ccbf492f7fa97f5bebb51ea97e73926e7d"
+  },
+  {
+    "file": "data\\flutter_assets\\NativeAssetsManifest.json",
+    "bytes": 45,
+    "sha256": "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb"
+  },
+  {
+    "file": "data\\flutter_assets\\NOTICES.Z",
+    "bytes": 114265,
+    "sha256": "34a994a6e3801e2f822a96025c57de6e104917f8002ec25081280284753d7c63"
+  },
+  {
+    "file": "data\\flutter_assets\\fonts\\MaterialIcons-Regular.otf",
+    "bytes": 5036,
+    "sha256": "fa6241f823361fb93e6c965f5fc33a30465bb0f261b600f9e34996e2fd8665e4"
+  },
+  {
+    "file": "data\\flutter_assets\\packages\\material_ui\\shaders\\ink_sparkle.frag",
+    "bytes": 21784,
+    "sha256": "21975d71de6c4a6ef89eee193565b8d5583136ba5810565dbea3b4556fd70274"
+  },
+  {
+    "file": "data\\flutter_assets\\shaders\\ink_sparkle.frag",
+    "bytes": 21784,
+    "sha256": "21975d71de6c4a6ef89eee193565b8d5583136ba5810565dbea3b4556fd70274"
+  },
+  {
+    "file": "data\\flutter_assets\\shaders\\stretch_effect.frag",
+    "bytes": 17616,
+    "sha256": "bc7599dbbbaab310efe41520574138d21fb18a88c8fe4495ed79315309336f6f"
+  }
+]
