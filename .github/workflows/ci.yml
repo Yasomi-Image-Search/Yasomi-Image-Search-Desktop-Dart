@@ -69,7 +69,6 @@ jobs:
       - if: runner.os == 'Windows'
         working-directory: client
         run: |
-          Get-ChildItem -LiteralPath docs/screenshots -Filter '*.png' -File | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
           $smoke = Start-Process -FilePath build/windows/x64/runner/Release/yasomi_desktop.exe -ArgumentList '--yasomi-smoke-test' -PassThru -WindowStyle Hidden
           if (-not $smoke.WaitForExit(30000)) { Stop-Process -Id $smoke.Id; throw 'Owned release smoke process timed out' }
           if ($smoke.ExitCode -ne 0) { throw 'Release smoke failed' }
@@ -82,7 +81,6 @@ jobs:
         working-directory: client
         run: |
           flutter build linux --release
-          rm -f docs/screenshots/*.png
           timeout 30 xvfb-run -a build/linux/x64/release/bundle/yasomi_desktop --yasomi-smoke-test
           xvfb-run -a dbus-run-session -- bash -c 'eval "$(printf yasomi-ci-ephemeral | gnome-keyring-daemon --unlock --components=secrets)"; flutter test integration_test/simple_test.dart -d linux --dart-define=YASOMI_SECURE_STORAGE_TEST=true --dart-define=YASOMI_CAPTURE_SCREENSHOTS=true'
       - if: runner.os == 'Linux' && (github.event_name == 'workflow_dispatch' || github.ref_name != 'main')
@@ -102,7 +100,7 @@ jobs:
         with:
           name: desktop-verification-${{ runner.os }}
           path: |
-            client/docs/screenshots/
+            client/docs/ci-screenshots/
             client/docs/benchmarks/
             client/docs/format.patch
       - working-directory: client
