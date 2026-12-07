@@ -23,7 +23,9 @@ import 'download_names.dart';
 
 part 'benchmark.dart';
 
-class YasomiApp extends StatefulWidget {
+final preferencesProvider = FutureProvider<SharedPreferences>((ref) => SharedPreferences.getInstance());
+
+class YasomiApp extends ConsumerStatefulWidget {
   const YasomiApp({
     super.key,
     this.benchmarkOutput,
@@ -36,10 +38,10 @@ class YasomiApp extends StatefulWidget {
   final bool exitAfterBenchmark;
   final void Function(Json)? onBenchmarkComplete;
   @override
-  State<YasomiApp> createState() => _YasomiAppState();
+  ConsumerState<YasomiApp> createState() => _YasomiAppState();
 }
 
-class _YasomiAppState extends State<YasomiApp> {
+class _YasomiAppState extends ConsumerState<YasomiApp> {
   final _navigator = GlobalKey<NavigatorState>();
   final _capture = GlobalKey();
   void _updateBenchmarkState(VoidCallback change) => setState(change);
@@ -68,11 +70,12 @@ class _YasomiAppState extends State<YasomiApp> {
   final Map<String, Json> favorites = {};
   final Set<String> pinned = {};
   SharedPreferences? prefs;
+  late Future<void> preferenceReady;
   String? storageError;
   @override
   void initState() {
     super.initState();
-    load();
+    preferenceReady = load();
     if (widget.benchmarkOutput != null) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(_runBenchmark()),
@@ -82,99 +85,45 @@ class _YasomiAppState extends State<YasomiApp> {
 
   Future<void> load() async {
     try {
-      final loaded = await SharedPreferences.getInstance();
-      final saved = (loaded.getStringList('favorites') ?? [])
-          .map((s) => jsonDecode(s) as Json)
-          .toList();
-      if (saved.length > 5000 || saved.any((m) => !permittedLibraryMedia(m))) {
-        throw const FormatException('Invalid saved media metadata');
-      }
-      final groups =
-          jsonDecode(loaded.getString('collections') ?? '{}') as Json;
-      if (groups.length > 500 ||
-          groups.entries.any(
-            (e) =>
-                e.key.isEmpty ||
-                e.key.length > 120 ||
-                e.value is! List ||
-                (e.value as List).any((key) => key is! String),
-          )) {
+      final loaded = await ref.read(preferencesProvider.future);
+      final saved = (loaded.getStringList('favorites') ?? []).map((s) => jsonDecode(s) as Json).toList();
+      if (saved.length > 5000 || saved.any((m) => !permittedLibraryMedia(m))) throw const FormatException('Invalid saved media metadata');
+      final groups = jsonDecode(loaded.getString('collections') ?? '{}') as Json;
+      if (groups.length > 500 || groups.entries.any((e) => e.key.isEmpty || e.key.length > 120 || e.value is! List || (e.value as List).any((key) => key is! String || key.length > 321))) {
         throw const FormatException('Invalid collections');
       }
-      final savedJobs = (jsonDecode(
-        loaded.getString('downloads') ?? '[]',
-      ) as List).cast<Json>();
-      if (savedJobs.length > 200 ||
-          savedJobs.any(
-            (job) =>
-                job['id'] is! String ||
-                job['filename'] is! String ||
-                job['media'] is! Json ||
-                !permittedLibraryMedia(job['media'] as Json) ||
-                job['bytes'] is! num,
-          )) {
+      final savedJobs = (jsonDecode(loaded.getString('downloads') ?? '[]') as List).cast<Json>();
+      if (savedJobs.length > 200 || savedJobs.any((job) => job['id'] is! String || job['filename'] is! String || job['media'] is! Json || !permittedLibraryMedia(job['media'] as Json) || job['bytes'] is! num)) {
         throw const FormatException('Invalid download history');
       }
-      final savedCovers =
-          jsonDecode(loaded.getString('collectionCovers') ?? '{}') as Json;
-      if (savedCovers.length > 500 ||
-          savedCovers.entries.any(
-            (e) =>
-                e.key.isEmpty ||
-                e.key.length > 120 ||
-                e.value is! String ||
-                (e.value as String).length > 321,
-          )) {
+      final savedCovers = jsonDecode(loaded.getString('collectionCovers') ?? '{}') as Json;
+      if (savedCovers.length > 500 || savedCovers.entries.any((e) => e.key.isEmpty || e.key.length > 120 || e.value is! String || (e.value as String).length > 321)) {
         throw const FormatException('Invalid collection covers');
       }
+      final settings = validatedPreferences({for (final key in defaultPreferences.keys) key: loaded.get(key),
+        'hybridPresets': jsonDecode(loaded.getString('hybridPresets') ?? '{}')});
+      final history = (loaded.getStringList('queryHistory') ?? []).where((q) => q.isNotEmpty && q.length <= 256).take(100).toList();
+      final customDirectory = loaded.getString('downloadDirectory');
+      await ref.read(engineProvider).configureCache((settings['cacheMiB'] as int) * 1024 * 1024, settings['cacheTTL'] as int);
       if (!mounted) return;
       setState(() {
+        restorePreferences(settings);
         prefs = loaded;
-        performance = loaded.getBool('performance') ?? false;
-        safeOnly = loaded.getBool('safeOnly') ?? true;
-        reducedMotion = loaded.getBool('reducedMotion') ?? false;
-        lightTheme = loaded.getBool('lightTheme') ?? false;
-        accent = Color(loaded.getInt('accent') ?? 0xFFA78BFA);
-        cacheMiB = (loaded.getInt('cacheMiB') ?? 32).clamp(0, 512);
-        cacheTTL = (loaded.getInt('cacheTTL') ?? 300).clamp(0, 86400);
-        privateSearch = loaded.getBool('privateSearch') ?? true;
-        cardWidth = (loaded.getInt('cardWidth') ?? 260).clamp(160, 480);
-        downloadConcurrency = (loaded.getInt('downloadConcurrency') ?? 2).clamp(1, 4);
-        final options = validatedPreferences({'filenameTemplate': loaded.getString('filenameTemplate'), 'hybridPresets': jsonDecode(loaded.getString('hybridPresets') ?? '{}')});
-        filenameTemplate = options['filenameTemplate'] as String;
-        hybridPresets.addAll((options['hybridPresets'] as Map).map((name, ids) => MapEntry(name as String, (ids as List).cast<String>().toSet())));
-        queryHistory.addAll(
-          (loaded.getStringList('queryHistory') ?? [])
-              .where((q) => q.isNotEmpty && q.length <= 256)
-              .take(100),
-        );
-        collectionCovers.addAll(savedCovers.cast<String, String>());
-        hidden.addAll(loaded.getStringList('hidden') ?? []);
-        providerOrder.addAll(loaded.getStringList('providerOrder') ?? []);
-        blockedTags.addAll(loaded.getStringList('blockedTags') ?? []);
-        downloadDirectory = loaded.getString('downloadDirectory');
-        for (final entry in groups.entries) {
-          collections[entry.key] = (entry.value as List).cast<String>().toSet();
-        }
-        downloads.addAll(savedJobs);
+        storageError = null;
+        queryHistory..clear()..addAll(history);
+        collectionCovers..clear()..addAll(savedCovers.cast<String, String>());
+        downloadDirectory = Platform.isAndroid || customDirectory?.trim().isEmpty == true ? null : customDirectory;
+        collections..clear()..addAll(groups.map((name, ids) => MapEntry(name, (ids as List).cast<String>().toSet())));
+        downloads..clear()..addAll(savedJobs);
         for (final job in downloads) {
-          if (job['status'] == 'Downloading' || job['status'] == 'Queued') {
-            job['status'] = 'Interrupted';
-          }
+          job['media'] = publicLibraryRecord(job['media'] as Json)!;
+          if (['Downloading', 'Queued', 'Cancelling'].contains(job['status'])) job['status'] = 'Interrupted';
         }
-        pinned.addAll(loaded.getStringList('pinned') ?? []);
-        for (final item in saved) {
-          favorites['${item['provider']}:${item['id']}'] = publicLibraryRecord(
-            item,
-          )!;
-        }
+        favorites.clear();
+        for (final item in saved) { favorites['${item['provider']}:${item['id']}'] = publicLibraryRecord(item)!; }
       });
     } catch (_) {
-      if (mounted) {
-        setState(
-          () => storageError = 'Local preferences could not be read. Existing data has not been overwritten.',
-        );
-      }
+      if (mounted) setState(() => storageError = 'Local preferences could not be read. Existing data has not been overwritten.');
     }
   }
 
@@ -233,7 +182,9 @@ class _YasomiAppState extends State<YasomiApp> {
   }
 
   Future<void> queueDownload(Json media, Engine engine) async {
-    if (media['download_allowed'] != true || media['provider'] == 'giphy') {
+    await preferenceReady;
+    if (!mounted || prefs == null) return;
+    if (!permittedLibraryMedia(media) || media['download_allowed'] != true || media['provider'] == 'giphy') {
       return;
     }
     if (downloads.length >= 200) {
@@ -255,7 +206,7 @@ class _YasomiAppState extends State<YasomiApp> {
     final filename = downloadFilename(media, filenameTemplate, DateTime.now(), id);
     final job = <String, dynamic>{
       'id': id,
-      'media': media,
+      'media': publicLibraryRecord(media)!,
       'status': 'Queued',
       'bytes': 0,
       'filename': filename,
@@ -278,9 +229,7 @@ class _YasomiAppState extends State<YasomiApp> {
         setState(() => job['status'] = 'Downloading');
         Timer? poll;
         try {
-          final directory =
-              downloadDirectory ??
-              '${(await getApplicationDocumentsDirectory()).path}${Platform.pathSeparator}Yasomi';
+          final directory = await downloadRoot();
           if (job['status'] == 'Cancelling') {
             throw StateError('Download cancelled');
           }
@@ -343,6 +292,21 @@ class _YasomiAppState extends State<YasomiApp> {
       await engine.cancelDownload(job['id'] as String);
     }
     await save();
+  }
+
+  Future<String> downloadRoot() async {
+    if (Platform.isAndroid) {
+      return '${(await getApplicationDocumentsDirectory()).path}${Platform.pathSeparator}Yasomi';
+    }
+    final custom = downloadDirectory;
+    if (custom != null) {
+      if (!Directory(custom).isAbsolute) throw const FormatException('Choose an absolute download directory.');
+      return custom;
+    }
+    Directory? root;
+    try { root = await getDownloadsDirectory(); } on MissingPluginException { /* Documents is the explicit fallback. */ }
+    root ??= await getApplicationDocumentsDirectory();
+    return '${root.path}${Platform.pathSeparator}Yasomi';
   }
 
   Future<String?> askText(
@@ -468,6 +432,7 @@ class _YasomiAppState extends State<YasomiApp> {
 
   Future<String> exportPreferences() async {
     final root = await getApplicationDocumentsDirectory();
+    await root.create(recursive: true);
     final file = File(
       '${root.path}${Platform.pathSeparator}yasomi-preferences-${DateTime.now().millisecondsSinceEpoch}.json',
     );
@@ -483,6 +448,7 @@ class _YasomiAppState extends State<YasomiApp> {
 
   Future<String> exportLibrary({Directory? destination}) async {
     final root = destination ?? await getApplicationDocumentsDirectory();
+    await root.create(recursive: true);
     final file = File(
       '${root.path}${Platform.pathSeparator}yasomi-backup-${DateTime.now().millisecondsSinceEpoch}.json',
     );
@@ -608,7 +574,15 @@ class _YasomiAppState extends State<YasomiApp> {
         child: child!,
       ),
     ),
-    home: _Home(state: this),
+    home: prefs != null ? _Home(state: this) : Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      if (storageError == null) const CircularProgressIndicator(),
+      Padding(padding: const EdgeInsets.all(24), child: Text(storageError ?? 'Loading local preferences…')),
+      if (storageError != null) FilledButton(onPressed: () {
+        ref.invalidate(preferencesProvider);
+        setState(() => storageError = null);
+        preferenceReady = load();
+      }, child: const Text('Retry storage')),
+    ]))),
   );
 }
 
@@ -817,7 +791,7 @@ class _HomeState extends ConsumerState<_Home> {
             title: const Text('Download directory'),
             subtitle: Text(
               widget.state.downloadDirectory ??
-                  'Application documents / Yasomi',
+                  'Downloads / Yasomi (Documents fallback)',
             ),
             onTap: () async {
               final path = await widget.state.askText(

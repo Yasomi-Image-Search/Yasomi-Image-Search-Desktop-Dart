@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 
 import 'rust/api/simple.dart' as native;
 import 'rust/frb_generated.dart';
@@ -223,11 +223,6 @@ final providersProvider = FutureProvider<List<Json>>(
 class NativeEngine implements Engine {
   static Future<void> initialize() async {
     await RustLib.init();
-    final prefs = await SharedPreferences.getInstance();
-    await native.configureMediaCache(
-      bytes: (prefs.getInt('cacheMiB') ?? 32).clamp(0, 512) * 1024 * 1024,
-      ttlSeconds: (prefs.getInt('cacheTTL') ?? 300).clamp(0, 86400),
-    );
     await NativeEngine().providers();
   }
 
