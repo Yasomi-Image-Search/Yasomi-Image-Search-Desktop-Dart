@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,9 +135,65 @@ class PagingEngine extends FakeEngine {
   }
 }
 
+class PendingDownloadEngine extends FakeEngine {
+  final jobs = <String, Completer<Json>>{};
+  final names = <String>[];
+  final roots = <String>[];
+  int active = 0;
+  int peak = 0;
+  @override
+  Future<Json> download(Json media, String directory, String filename, String jobId) {
+    active++;
+    if (active > peak) peak = active;
+    names.add(filename);
+    roots.add(directory);
+    final pending = Completer<Json>();
+    jobs[jobId] = pending;
+    return pending.future.whenComplete(() => active--);
+  }
+}
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final throwing in [false, true]) {
+  testWidgets('new queued downloads fill free workers without exceeding the configured limit', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'downloadConcurrency': 2, 'filenameTemplate': '{title}',
+      'downloadDirectory': Directory.systemTemp.path,
+      'favorites': List.generate(3, (i) => jsonEncode({
+        'provider': 'artic', 'id': '$i', 'title': 'Work $i',
+        'source_url': 'https://www.artic.edu/artworks/$i',
+        'original_url': 'https://images.example.org/$i.png',
+        'format': 'png', 'download_allowed': true,
+      })),
+    });
+    final engine = PendingDownloadEngine();
+    await tester.pumpWidget(ProviderScope(overrides: [engineProvider.overrideWithValue(engine)], child: const YasomiApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Favorites'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Work $i'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Download'));
+      await tester.tap(find.text('Download'));
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    expect(engine.jobs.length, 2);
+    expect(engine.peak, 2);
+    engine.jobs.values.first.complete({'path': '/fixture/complete.png', 'bytes': 1, 'sha256': 'a' * 64});
+    await tester.pumpAndSettle();
+    expect(engine.jobs.length, 3);
+    expect(engine.peak, 2);
+    expect(engine.names.every((name) => name.startsWith('Work-') && name.endsWith('.png')), isTrue);
+    expect(engine.roots.toSet(), {Directory.systemTemp.path});
+    for (final pending in engine.jobs.values) {
+      if (!pending.isCompleted) pending.complete({'path': '/fixture/complete.png', 'bytes': 1, 'sha256': 'a' * 64});
+    }
+    await tester.pumpAndSettle();
+    final saved = jsonDecode((await SharedPreferences.getInstance()).getString('downloads')!) as List;
+    expect(saved.where((job) => job['status'] == 'Complete').length, 3);
+  });  for (final throwing in [false, true]) {
     testWidgets(
       'page2 ${throwing ? "exception" : "error"} retries exactly page2 and preserves other providers',
       (tester) async {
