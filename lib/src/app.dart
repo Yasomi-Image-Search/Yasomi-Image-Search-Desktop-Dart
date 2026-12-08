@@ -230,6 +230,8 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
       await prefs?.setString('downloads', jsonEncode(downloads));
       if (downloadDirectory != null) {
         await prefs?.setString('downloadDirectory', downloadDirectory!);
+      } else {
+        await prefs?.remove('downloadDirectory');
       }
       await prefs?.setStringList('pinned', pinned.toList());
       await prefs?.setStringList(
@@ -903,7 +905,7 @@ class _HomeState extends ConsumerState<_Home> {
               MaterialPageRoute<void>(builder: (_) => const AccountManager()),
             ),
           ),
-          ListTile(
+          if (!Platform.isAndroid) ListTile(
             title: const Text('Download directory'),
             subtitle: Text(
               widget.state.downloadDirectory ??
@@ -915,9 +917,16 @@ class _HomeState extends ConsumerState<_Home> {
                 'Download directory',
                 initial: widget.state.downloadDirectory ?? '',
               );
-              if (path != null && path.isNotEmpty) {
+              if (path != null) {
+                final chosen = path.trim();
+                if (chosen.isNotEmpty && !Directory(chosen).isAbsolute) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose an absolute directory, or leave empty for the default.')));
+                  }
+                  return;
+                }
                 widget.state.setState(
-                  () => widget.state.downloadDirectory = path,
+                  () => widget.state.downloadDirectory = chosen.isEmpty ? null : chosen,
                 );
                 widget.state.save();
               }
@@ -1604,8 +1613,14 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
     cancelRequests();
     setState(() {
       selected = ids;
-      items.clear(); rendered.clear(); errors.clear(); next.clear(); failedPages.clear();
-      fetchedRecords = 0; releasedRecords = 0; loading = false;
+      items.clear();
+      rendered.clear();
+      errors.clear();
+      next.clear();
+      failedPages.clear();
+      fetchedRecords = 0;
+      releasedRecords = 0;
+      loading = false;
     });
   }
 
@@ -1723,7 +1738,10 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
   }
 
   Future<void> search({bool more = false, String? retry}) async {
-    if (retry == 'presentation') { await refreshPresentation(generation); return; }
+    if (retry == 'presentation') {
+      await refreshPresentation(generation);
+      return;
+    }
     if (query.text.trim().isEmpty || selected.isEmpty) return;
     cancelRequests();
     final id = ++generation;
@@ -1743,12 +1761,18 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
       }
     });
     final queue = (retry == null ? selected.toList() : [retry])
-        .where((p) => !more || (next.containsKey(p) && !failedPages.containsKey(p)))
+        .where(
+          (p) => !more || (next.containsKey(p) && !failedPages.containsKey(p)),
+        )
         .toList();
     Future<void> worker() async {
       while (queue.isNotEmpty && mounted && generation == id) {
         final provider = queue.removeAt(0);
-        final requestedPage = more ? next[provider]! : retry != null ? failedPages[provider] ?? 1 : 1;
+        final requestedPage = more
+            ? next[provider]!
+            : retry != null
+            ? failedPages[provider] ?? 1
+            : 1;
         final requestId = '${identityHashCode(this)}-$id-$provider';
         activeRequests.add(requestId);
         try {
@@ -1777,7 +1801,9 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
             for (final error in (response['errors'] as List).cast<Json>()) {
               errors[error['provider'] as String] = error['message'] as String;
             }
-            final failed = (response['errors'] as List).cast<Json>().any((e) => e['provider'] == provider);
+            final failed = (response['errors'] as List).cast<Json>().any(
+              (e) => e['provider'] == provider,
+            );
             if (failed) {
               failedPages[provider] = requestedPage;
             } else {
@@ -1790,7 +1816,10 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
           await refreshPresentation(id);
         } catch (e) {
           if (mounted && id == generation) {
-            setState(() { errors[provider] = e.toString(); failedPages[provider] = requestedPage; });
+            setState(() {
+              errors[provider] = e.toString();
+              failedPages[provider] = requestedPage;
+            });
           }
         } finally {
           activeRequests.remove(requestId);
@@ -2870,8 +2899,8 @@ class _DownloadsPageState extends State<_DownloadsPage> {
     children: [
       Text('Downloads', style: Theme.of(context).textTheme.headlineMedium),
       const SizedBox(height: 12),
-      const Text(
-        'Files are verified before completion. One download at a time; original source permissions apply.',
+      Text(
+        'Files are verified before completion. Up to ${widget.state.downloadConcurrency} workers per batch; original source permissions apply.',
       ),
       if (widget.state.downloads.isEmpty)
         const Padding(
