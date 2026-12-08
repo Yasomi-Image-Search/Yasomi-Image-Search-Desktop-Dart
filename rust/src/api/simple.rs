@@ -109,9 +109,15 @@ pub fn register_download_job(job_id: String) -> Result<(), String> {
     if jobs.len() >= 16 || jobs.contains_key(&job_id) {
         return Err("too many pending downloads".into());
     }
-    jobs.insert(job_id, DownloadJob {
-        token: CancellationToken::new(), started: false, bytes: 0, total: None,
-    });
+    jobs.insert(
+        job_id,
+        DownloadJob {
+            token: CancellationToken::new(),
+            started: false,
+            bytes: 0,
+            total: None,
+        },
+    );
     Ok(())
 }
 
@@ -202,7 +208,13 @@ pub fn register_search_job(job_id: String) -> Result<(), String> {
     if active.len() >= 32 || active.contains_key(&job_id) {
         return Err("too many pending searches".into());
     }
-    active.insert(job_id, SearchJob { token: CancellationToken::new(), started: false });
+    active.insert(
+        job_id,
+        SearchJob {
+            token: CancellationToken::new(),
+            started: false,
+        },
+    );
     Ok(())
 }
 pub async fn search_cancellable_json(request: String, job_id: String) -> Result<String, String> {
@@ -222,8 +234,8 @@ pub async fn search_cancellable_json(request: String, job_id: String) -> Result<
         if request.len() > 32768 {
             return Err("invalid search request".into());
         }
-        let request: yasomi_engine::SearchRequest = serde_json::from_str(&request)
-            .map_err(|_| "invalid search request".to_string())?;
+        let request: yasomi_engine::SearchRequest =
+            serde_json::from_str(&request).map_err(|_| "invalid search request".to_string())?;
         static ENGINE: OnceLock<yasomi_engine::Engine> = OnceLock::new();
         let engine = match ENGINE.get() {
             Some(engine) => engine,
@@ -233,9 +245,13 @@ pub async fn search_cancellable_json(request: String, job_id: String) -> Result<
                 ENGINE.get().expect("engine initialized")
             }
         };
-        let response = engine.search(request, token).await.map_err(|e| e.to_string())?;
+        let response = engine
+            .search(request, token)
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string(&response).map_err(|_| "invalid search response".to_string())
-    }.await;
+    }
+    .await;
     if let Ok(mut active) = searches().lock() {
         active.remove(&job_id);
     }
@@ -266,8 +282,10 @@ mod media_tests {
         assert!(register_search_job(job.clone()).is_err());
         assert!(cancel_search(job.clone()));
         tokio::task::yield_now().await;
-        let error = search_cancellable_json("invalid request must never be parsed".into(),
-            job.clone()).await.unwrap_err();
+        let error =
+            search_cancellable_json("invalid request must never be parsed".into(), job.clone())
+                .await
+                .unwrap_err();
         assert_eq!(error, "search cancelled");
         assert!(!cancel_search(job.clone()));
         assert!(!searches().lock().unwrap().contains_key(&job));
@@ -279,8 +297,14 @@ mod media_tests {
         assert!(register_download_job(job.clone()).is_err());
         assert!(cancel_download(job.clone()));
         tokio::task::yield_now().await;
-        let error = download_json("invalid metadata must never be parsed".into(),
-            String::new(), "unused.jpg".into(), job.clone()).await.unwrap_err();
+        let error = download_json(
+            "invalid metadata must never be parsed".into(),
+            String::new(),
+            "unused.jpg".into(),
+            job.clone(),
+        )
+        .await
+        .unwrap_err();
         assert_eq!(error, "download cancelled");
         assert!(!cancel_download(job.clone()));
         assert!(!jobs().lock().unwrap().contains_key(&job));

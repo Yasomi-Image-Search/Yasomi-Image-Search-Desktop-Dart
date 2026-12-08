@@ -4,15 +4,30 @@ import 'package:yasomi_desktop/src/preferences.dart';
 void main() {
   test('download and provider preset preferences remain bounded and roundtrip safely', () {
     final saved = validatedPreferences({
-      'downloadConcurrency': 999, 'filenameTemplate': '{date}-{title}',
-      'hybridPresets': {'Sky': ['nasa', 'nasa', '../private', 5], '': ['nasa'], 'Broken': 'nasa'},
+      'downloadConcurrency': 999,
+      'filenameTemplate': '{date}-{title}',
+      'hybridPresets': {
+        'Sky': ['nasa', 'nasa', '../private', 5],
+        '': ['nasa'],
+        'Broken': 'nasa',
+      },
     });
     expect(saved['downloadConcurrency'], 4);
     expect(saved['filenameTemplate'], '{date}-{title}');
-    expect(saved['hybridPresets'], {'Sky': ['nasa']});
+    expect(saved['hybridPresets'], {
+      'Sky': ['nasa'],
+    });
     expect(validatedPreferences(saved), saved);
-    expect(validatedPreferences({'downloadConcurrency': -1})['downloadConcurrency'], 1);
-    expect(validatedPreferences({'filenameTemplate': '../private'})['filenameTemplate'], '{provider}-{id}');
+    expect(
+      validatedPreferences({'downloadConcurrency': -1})['downloadConcurrency'],
+      1,
+    );
+    expect(
+      validatedPreferences({
+        'filenameTemplate': '../private',
+      })['filenameTemplate'],
+      '{provider}-{id}',
+    );
   });
   test('preference backups accept only bounded nonsensitive settings', () {
     final restored = validatedPreferences({

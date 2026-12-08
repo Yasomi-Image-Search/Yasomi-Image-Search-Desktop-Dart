@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-
 import 'rust/api/simple.dart' as native;
 import 'rust/frb_generated.dart';
 
@@ -243,13 +242,20 @@ class NativeEngine implements Engine {
     List<String> excludedTags = const [],
     String? requestId,
   }) => (() {
-    final job = requestId ?? 'search-${DateTime.now().microsecondsSinceEpoch}-${_searchSequence++}';
+    final job =
+        requestId ??
+        'search-${DateTime.now().microsecondsSinceEpoch}-${_searchSequence++}';
     final request = jsonEncode({
-      'protocol_version': 1, 'query': query, 'providers': [provider],
-      'page': page, 'safe_only': safeOnly, 'excluded_tags': excludedTags,
+      'protocol_version': 1,
+      'query': query,
+      'providers': [provider],
+      'page': page,
+      'safe_only': safeOnly,
+      'excluded_tags': excludedTags,
     });
     native.registerSearchJob(jobId: job);
-    return native.searchCancellableJson(jobId: job, request: request)
+    return native
+        .searchCancellableJson(jobId: job, request: request)
         .then((response) => jsonDecode(response) as Json);
   })();
   static int _searchSequence = 0;
@@ -317,9 +323,14 @@ class NativeEngine implements Engine {
   ) => (() {
     final encoded = jsonEncode(media);
     native.registerDownloadJob(jobId: jobId);
-    return native.downloadJson(
-      media: encoded, directory: directory, filename: filename, jobId: jobId,
-    ).then((response) => jsonDecode(response) as Json);
+    return native
+        .downloadJson(
+          media: encoded,
+          directory: directory,
+          filename: filename,
+          jobId: jobId,
+        )
+        .then((response) => jsonDecode(response) as Json);
   })();
   @override
   Future<void> cancelDownload(String jobId) async {

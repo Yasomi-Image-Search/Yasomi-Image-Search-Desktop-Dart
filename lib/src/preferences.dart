@@ -67,15 +67,31 @@ Json validatedPreferences(Json input) {
   }
   final pattern = input['filenameTemplate'];
   if (pattern is String) {
-    try { result['filenameTemplate'] = validatedFilenameTemplate(pattern); } on FormatException { /* Keep the safe default. */ }
+    try {
+      result['filenameTemplate'] = validatedFilenameTemplate(pattern);
+    } on FormatException {
+      /* Keep the safe default. */
+    }
   }
   final presets = input['hybridPresets'];
   if (presets is Map) {
     final accepted = <String, List<String>>{};
     for (final entry in presets.entries.take(24)) {
-      if (entry.key is! String || (entry.key as String).trim().isEmpty || (entry.key as String).length > 80 || entry.value is! List) { continue; }
-      final ids = (entry.value as List).whereType<String>().where((s) => RegExp(r'^[a-z0-9_-]{1,64}$').hasMatch(s)).take(64).toSet().toList();
-      if (ids.isNotEmpty) { accepted[entry.key as String] = ids; }
+      if (entry.key is! String ||
+          (entry.key as String).trim().isEmpty ||
+          (entry.key as String).length > 80 ||
+          entry.value is! List) {
+        continue;
+      }
+      final ids = (entry.value as List)
+          .whereType<String>()
+          .where((s) => RegExp(r'^[a-z0-9_-]{1,64}$').hasMatch(s))
+          .take(64)
+          .toSet()
+          .toList();
+      if (ids.isNotEmpty) {
+        accepted[entry.key as String] = ids;
+      }
     }
     result['hybridPresets'] = accepted;
   }

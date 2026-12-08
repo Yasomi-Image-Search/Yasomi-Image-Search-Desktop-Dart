@@ -23,7 +23,9 @@ import 'download_names.dart';
 
 part 'benchmark.dart';
 
-final preferencesProvider = FutureProvider<SharedPreferences>((ref) => SharedPreferences.getInstance());
+final preferencesProvider = FutureProvider<SharedPreferences>(
+  (ref) => SharedPreferences.getInstance(),
+);
 
 class YasomiApp extends ConsumerStatefulWidget {
   const YasomiApp({
@@ -86,44 +88,112 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
   Future<void> load() async {
     try {
       final loaded = await ref.read(preferencesProvider.future);
-      final saved = (loaded.getStringList('favorites') ?? []).map((s) => jsonDecode(s) as Json).toList();
-      if (saved.length > 5000 || saved.any((m) => !permittedLibraryMedia(m))) throw const FormatException('Invalid saved media metadata');
-      final groups = jsonDecode(loaded.getString('collections') ?? '{}') as Json;
-      if (groups.length > 500 || groups.entries.any((e) => e.key.isEmpty || e.key.length > 120 || e.value is! List || (e.value as List).any((key) => key is! String || key.length > 321))) {
+      final saved = (loaded.getStringList('favorites') ?? [])
+          .map((s) => jsonDecode(s) as Json)
+          .toList();
+      if (saved.length > 5000 || saved.any((m) => !permittedLibraryMedia(m))) {
+        throw const FormatException('Invalid saved media metadata');
+      }
+      final groups =
+          jsonDecode(loaded.getString('collections') ?? '{}') as Json;
+      if (groups.length > 500 ||
+          groups.entries.any(
+            (e) =>
+                e.key.isEmpty ||
+                e.key.length > 120 ||
+                e.value is! List ||
+                (e.value as List).any(
+                  (key) => key is! String || key.length > 321,
+                ),
+          )) {
         throw const FormatException('Invalid collections');
       }
-      final savedJobs = (jsonDecode(loaded.getString('downloads') ?? '[]') as List).cast<Json>();
-      if (savedJobs.length > 200 || savedJobs.any((job) => job['id'] is! String || job['filename'] is! String || job['media'] is! Json || !permittedLibraryMedia(job['media'] as Json) || job['bytes'] is! num)) {
+      final savedJobs = (jsonDecode(
+        loaded.getString('downloads') ?? '[]',
+      ) as List).cast<Json>();
+      if (savedJobs.length > 200 ||
+          savedJobs.any(
+            (job) =>
+                job['id'] is! String ||
+                job['filename'] is! String ||
+                job['media'] is! Json ||
+                !permittedLibraryMedia(job['media'] as Json) ||
+                job['bytes'] is! num,
+          )) {
         throw const FormatException('Invalid download history');
       }
-      final savedCovers = jsonDecode(loaded.getString('collectionCovers') ?? '{}') as Json;
-      if (savedCovers.length > 500 || savedCovers.entries.any((e) => e.key.isEmpty || e.key.length > 120 || e.value is! String || (e.value as String).length > 321)) {
+      final savedCovers =
+          jsonDecode(loaded.getString('collectionCovers') ?? '{}') as Json;
+      if (savedCovers.length > 500 ||
+          savedCovers.entries.any(
+            (e) =>
+                e.key.isEmpty ||
+                e.key.length > 120 ||
+                e.value is! String ||
+                (e.value as String).length > 321,
+          )) {
         throw const FormatException('Invalid collection covers');
       }
-      final settings = validatedPreferences({for (final key in defaultPreferences.keys) key: loaded.get(key),
-        'hybridPresets': jsonDecode(loaded.getString('hybridPresets') ?? '{}')});
-      final history = (loaded.getStringList('queryHistory') ?? []).where((q) => q.isNotEmpty && q.length <= 256).take(100).toList();
+      final settings = validatedPreferences({
+        for (final key in defaultPreferences.keys) key: loaded.get(key),
+        'hybridPresets': jsonDecode(loaded.getString('hybridPresets') ?? '{}'),
+      });
+      final history = (loaded.getStringList('queryHistory') ?? [])
+          .where((q) => q.isNotEmpty && q.length <= 256)
+          .take(100)
+          .toList();
       final customDirectory = loaded.getString('downloadDirectory');
-      await ref.read(engineProvider).configureCache((settings['cacheMiB'] as int) * 1024 * 1024, settings['cacheTTL'] as int);
+      await ref
+          .read(engineProvider)
+          .configureCache(
+            (settings['cacheMiB'] as int) * 1024 * 1024,
+            settings['cacheTTL'] as int,
+          );
       if (!mounted) return;
       setState(() {
         restorePreferences(settings);
         prefs = loaded;
         storageError = null;
-        queryHistory..clear()..addAll(history);
-        collectionCovers..clear()..addAll(savedCovers.cast<String, String>());
-        downloadDirectory = Platform.isAndroid || customDirectory?.trim().isEmpty == true ? null : customDirectory;
-        collections..clear()..addAll(groups.map((name, ids) => MapEntry(name, (ids as List).cast<String>().toSet())));
-        downloads..clear()..addAll(savedJobs);
+        queryHistory
+          ..clear()
+          ..addAll(history);
+        collectionCovers
+          ..clear()
+          ..addAll(savedCovers.cast<String, String>());
+        downloadDirectory =
+            Platform.isAndroid || customDirectory?.trim().isEmpty == true
+            ? null
+            : customDirectory;
+        collections
+          ..clear()
+          ..addAll(
+            groups.map(
+              (name, ids) =>
+                  MapEntry(name, (ids as List).cast<String>().toSet()),
+            ),
+          );
+        downloads
+          ..clear()
+          ..addAll(savedJobs);
         for (final job in downloads) {
           job['media'] = publicLibraryRecord(job['media'] as Json)!;
-          if (['Downloading', 'Queued', 'Cancelling'].contains(job['status'])) job['status'] = 'Interrupted';
+          if (['Downloading', 'Queued', 'Cancelling'].contains(job['status'])) {
+            job['status'] = 'Interrupted';
+          }
         }
         favorites.clear();
-        for (final item in saved) { favorites['${item['provider']}:${item['id']}'] = publicLibraryRecord(item)!; }
+        for (final item in saved) {
+          favorites['${item['provider']}:${item['id']}'] = publicLibraryRecord(
+            item,
+          )!;
+        }
       });
     } catch (_) {
-      if (mounted) setState(() => storageError = 'Local preferences could not be read. Existing data has not been overwritten.');
+      if (mounted) {
+        setState(
+          () => storageError = 'Local preferences could not be read. Existing data has not been overwritten.',
+        );
+      }
     }
   }
 
@@ -140,7 +210,12 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
       await prefs?.setInt('cardWidth', cardWidth);
       await prefs?.setInt('downloadConcurrency', downloadConcurrency);
       await prefs?.setString('filenameTemplate', filenameTemplate);
-      await prefs?.setString('hybridPresets', jsonEncode(hybridPresets.map((name, ids) => MapEntry(name, ids.toList()))));
+      await prefs?.setString(
+        'hybridPresets',
+        jsonEncode(
+          hybridPresets.map((name, ids) => MapEntry(name, ids.toList())),
+        ),
+      );
       await prefs?.setStringList('queryHistory', queryHistory);
       await prefs?.setString('collectionCovers', jsonEncode(collectionCovers));
       await prefs?.setStringList('hidden', hidden.toList());
@@ -184,7 +259,9 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
   Future<void> queueDownload(Json media, Engine engine) async {
     await preferenceReady;
     if (!mounted || prefs == null) return;
-    if (!permittedLibraryMedia(media) || media['download_allowed'] != true || media['provider'] == 'giphy') {
+    if (!permittedLibraryMedia(media) ||
+        media['download_allowed'] != true ||
+        media['provider'] == 'giphy') {
       return;
     }
     if (downloads.length >= 200) {
@@ -203,7 +280,12 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
       downloads.remove(terminal);
     }
     final id = '${DateTime.now().microsecondsSinceEpoch}-${downloadSequence++}';
-    final filename = downloadFilename(media, filenameTemplate, DateTime.now(), id);
+    final filename = downloadFilename(
+      media,
+      filenameTemplate,
+      DateTime.now(),
+      id,
+    );
     final job = <String, dynamic>{
       'id': id,
       'media': publicLibraryRecord(media)!,
@@ -223,58 +305,61 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     downloading = true;
     try {
       Future<void> worker() async {
-      while (mounted) {
-        final job = downloads.where((j) => j['status'] == 'Queued').firstOrNull;
-        if (job == null) break;
-        setState(() => job['status'] = 'Downloading');
-        Timer? poll;
-        try {
-          final directory = await downloadRoot();
-          if (job['status'] == 'Cancelling') {
-            throw StateError('Download cancelled');
-          }
-          poll = Timer.periodic(const Duration(milliseconds: 500), (_) async {
-            try {
-              final progress = await engine.downloadProgress(
-                job['id'] as String,
-              );
-              if (mounted && job['status'] == 'Downloading') {
-                setState(() {
-                  job['bytes'] = progress['bytes'] ?? job['bytes'];
-                  job['total'] = progress['total'];
-                });
-              }
-            } catch (_) {
-              /* A stopped native worker is handled by the download result. */
+        while (mounted) {
+          final job = downloads
+              .where((j) => j['status'] == 'Queued')
+              .firstOrNull;
+          if (job == null) break;
+          setState(() => job['status'] = 'Downloading');
+          Timer? poll;
+          try {
+            final directory = await downloadRoot();
+            if (job['status'] == 'Cancelling') {
+              throw StateError('Download cancelled');
             }
-          });
-          final receipt = await engine.download(
-            job['media'] as Json,
-            directory,
-            job['filename'] as String,
-            job['id'] as String,
-          );
-          if (mounted) {
-            setState(() {
-              job.addAll(receipt);
-              job['status'] = 'Complete';
+            poll = Timer.periodic(const Duration(milliseconds: 500), (_) async {
+              try {
+                final progress = await engine.downloadProgress(
+                  job['id'] as String,
+                );
+                if (mounted && job['status'] == 'Downloading') {
+                  setState(() {
+                    job['bytes'] = progress['bytes'] ?? job['bytes'];
+                    job['total'] = progress['total'];
+                  });
+                }
+              } catch (_) {
+                /* A stopped native worker is handled by the download result. */
+              }
             });
+            final receipt = await engine.download(
+              job['media'] as Json,
+              directory,
+              job['filename'] as String,
+              job['id'] as String,
+            );
+            if (mounted) {
+              setState(() {
+                job.addAll(receipt);
+                job['status'] = 'Complete';
+              });
+            }
+          } catch (e) {
+            if (mounted) {
+              setState(() {
+                job['status'] = job['status'] == 'Cancelling'
+                    ? 'Cancelled'
+                    : 'Failed';
+                job['error'] = e.toString();
+              });
+            }
+          } finally {
+            poll?.cancel();
+            await save();
           }
-        } catch (e) {
-          if (mounted) {
-            setState(() {
-              job['status'] = job['status'] == 'Cancelling'
-                  ? 'Cancelled'
-                  : 'Failed';
-              job['error'] = e.toString();
-            });
-          }
-        } finally {
-          poll?.cancel();
-          await save();
         }
       }
-      }
+
       await Future.wait(List.generate(downloadConcurrency, (_) => worker()));
     } finally {
       downloading = false;
@@ -300,11 +385,17 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     }
     final custom = downloadDirectory;
     if (custom != null) {
-      if (!Directory(custom).isAbsolute) throw const FormatException('Choose an absolute download directory.');
+      if (!Directory(custom).isAbsolute) {
+        throw const FormatException('Choose an absolute download directory.');
+      }
       return custom;
     }
     Directory? root;
-    try { root = await getDownloadsDirectory(); } on MissingPluginException { /* Documents is the explicit fallback. */ }
+    try {
+      root = await getDownloadsDirectory();
+    } on MissingPluginException {
+      /* Documents is the explicit fallback. */
+    }
     root ??= await getApplicationDocumentsDirectory();
     return '${root.path}${Platform.pathSeparator}Yasomi';
   }
@@ -389,7 +480,9 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     'cardWidth': cardWidth,
     'downloadConcurrency': downloadConcurrency,
     'filenameTemplate': filenameTemplate,
-    'hybridPresets': hybridPresets.map((name, ids) => MapEntry(name, ids.toList())),
+    'hybridPresets': hybridPresets.map(
+      (name, ids) => MapEntry(name, ids.toList()),
+    ),
   };
 
   void restorePreferences(Json input) {
@@ -405,7 +498,14 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     cardWidth = p['cardWidth'] as int;
     downloadConcurrency = p['downloadConcurrency'] as int;
     filenameTemplate = p['filenameTemplate'] as String;
-    hybridPresets..clear()..addAll((p['hybridPresets'] as Map).map((name, ids) => MapEntry(name as String, (ids as List).cast<String>().toSet())));
+    hybridPresets
+      ..clear()
+      ..addAll(
+        (p['hybridPresets'] as Map).map(
+          (name, ids) =>
+              MapEntry(name as String, (ids as List).cast<String>().toSet()),
+        ),
+      );
     hidden
       ..clear()
       ..addAll((p['hidden'] as List).cast<String>());
@@ -574,15 +674,31 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
         child: child!,
       ),
     ),
-    home: prefs != null ? _Home(state: this) : Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      if (storageError == null) const CircularProgressIndicator(),
-      Padding(padding: const EdgeInsets.all(24), child: Text(storageError ?? 'Loading local preferences…')),
-      if (storageError != null) FilledButton(onPressed: () {
-        ref.invalidate(preferencesProvider);
-        setState(() => storageError = null);
-        preferenceReady = load();
-      }, child: const Text('Retry storage')),
-    ]))),
+    home: prefs != null
+        ? _Home(state: this)
+        : Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (storageError == null) const CircularProgressIndicator(),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(storageError ?? 'Loading local preferences…'),
+                  ),
+                  if (storageError != null)
+                    FilledButton(
+                      onPressed: () {
+                        ref.invalidate(preferencesProvider);
+                        setState(() => storageError = null);
+                        preferenceReady = load();
+                      },
+                      child: const Text('Retry storage'),
+                    ),
+                ],
+              ),
+            ),
+          ),
   );
 }
 
@@ -979,27 +1095,46 @@ class _HomeState extends ConsumerState<_Home> {
           ),
           ListTile(
             title: const Text('Concurrent downloads'),
-            subtitle: const Text('1–4 workers; changes apply when the next queued batch starts'),
-            trailing: DropdownButton<int>(value: widget.state.downloadConcurrency,
-              items: [1, 2, 3, 4].map((n) => DropdownMenuItem(value: n, child: Text('$n'))).toList(),
+            subtitle: const Text(
+              '1–4 workers; changes apply when the next queued batch starts',
+            ),
+            trailing: DropdownButton<int>(
+              value: widget.state.downloadConcurrency,
+              items: [1, 2, 3, 4]
+                  .map((n) => DropdownMenuItem(value: n, child: Text('$n')))
+                  .toList(),
               onChanged: (value) {
                 if (value == null) return;
-                widget.state.setState(() => widget.state.downloadConcurrency = value);
+                widget.state.setState(
+                  () => widget.state.downloadConcurrency = value,
+                );
                 widget.state.save();
-              }),
+              },
+            ),
           ),
           ListTile(
             title: const Text('Download filename template'),
-            subtitle: Text('${widget.state.filenameTemplate}\nA unique job suffix and supported image extension are always added.'),
+            subtitle: Text(
+              '${widget.state.filenameTemplate}\nA unique job suffix and supported image extension are always added.',
+            ),
             onTap: () async {
-              final input = await widget.state.askText(context, 'Filename template', initial: widget.state.filenameTemplate);
+              final input = await widget.state.askText(
+                context,
+                'Filename template',
+                initial: widget.state.filenameTemplate,
+              );
               if (input == null || !context.mounted) return;
               try {
                 final pattern = validatedFilenameTemplate(input);
-                widget.state.setState(() => widget.state.filenameTemplate = pattern);
+                widget.state.setState(
+                  () => widget.state.filenameTemplate = pattern,
+                );
                 await widget.state.save();
               } on FormatException catch (error) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(error.message)));
+                }
               }
             },
           ),
@@ -1475,38 +1610,98 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
   }
 
   Widget presetControls(BuildContext context) {
-    final available = widget.providers.where((p) => p['search'] == true).map((p) => p['id'] as String).toSet();
-    return Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      SizedBox(width: 220, child: DropdownButton<String>(isExpanded: true, value: selectedPreset, hint: const Text('Provider preset'),
-        items: widget.state.hybridPresets.entries.map((entry) => DropdownMenuItem(value: entry.key,
-          enabled: entry.value.intersection(available).isNotEmpty,
-          child: Text(entry.key, maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
-        onChanged: (name) {
-          if (name == null) return;
-          final ids = widget.state.hybridPresets[name]!.intersection(available);
-          if (ids.isEmpty) return;
-          selectedPreset = name;
-          chooseSources(ids);
-          if (query.text.trim().isNotEmpty) unawaited(search());
-        })),
-      TextButton.icon(icon: const Icon(Icons.bookmark_add_outlined), label: const Text('Save preset'),
-        onPressed: selected.isEmpty ? null : () async {
-          final name = await widget.state.askText(context, 'Provider preset name', initial: selectedPreset ?? '');
-          if (name == null || !context.mounted) return;
-          if (name.isEmpty || name.length > 80 || (!widget.state.hybridPresets.containsKey(name) && widget.state.hybridPresets.length >= 24)) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Use a name up to80 characters; at most24 presets are retained.')));
-            return;
-          }
-          widget.state.setState(() => widget.state.hybridPresets[name] = Set<String>.of(selected));
-          setState(() => selectedPreset = name);
-          await widget.state.save();
-        }),
-      IconButton(tooltip: 'Delete selected preset', icon: const Icon(Icons.delete_outline), onPressed: selectedPreset == null ? null : () {
-        widget.state.setState(() => widget.state.hybridPresets.remove(selectedPreset));
-        setState(() => selectedPreset = null);
-        widget.state.save();
-      }),
-    ]));
+    final available = widget.providers
+        .where((p) => p['search'] == true)
+        .map((p) => p['id'] as String)
+        .toSet();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          SizedBox(
+            width: 220,
+            child: DropdownButton<String>(
+              isExpanded: true,
+              value: selectedPreset,
+              hint: const Text('Provider preset'),
+              items: widget.state.hybridPresets.entries
+                  .map(
+                    (entry) => DropdownMenuItem(
+                      value: entry.key,
+                      enabled: entry.value.intersection(available).isNotEmpty,
+                      child: Text(
+                        entry.key,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (name) {
+                if (name == null) return;
+                final ids = widget.state.hybridPresets[name]!.intersection(
+                  available,
+                );
+                if (ids.isEmpty) return;
+                selectedPreset = name;
+                chooseSources(ids);
+                if (query.text.trim().isNotEmpty) unawaited(search());
+              },
+            ),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.bookmark_add_outlined),
+            label: const Text('Save preset'),
+            onPressed: selected.isEmpty
+                ? null
+                : () async {
+                    final name = await widget.state.askText(
+                      context,
+                      'Provider preset name',
+                      initial: selectedPreset ?? '',
+                    );
+                    if (name == null || !context.mounted) return;
+                    if (name.isEmpty ||
+                        name.length > 80 ||
+                        (!widget.state.hybridPresets.containsKey(name) &&
+                            widget.state.hybridPresets.length >= 24)) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Use a name up to80 characters; at most24 presets are retained.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    widget.state.setState(
+                      () => widget.state.hybridPresets[name] = Set<String>.of(
+                        selected,
+                      ),
+                    );
+                    setState(() => selectedPreset = name);
+                    await widget.state.save();
+                  },
+          ),
+          IconButton(
+            tooltip: 'Delete selected preset',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: selectedPreset == null
+                ? null
+                : () {
+                    widget.state.setState(
+                      () => widget.state.hybridPresets.remove(selectedPreset),
+                    );
+                    setState(() => selectedPreset = null);
+                    widget.state.save();
+                  },
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -1648,7 +1843,8 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
             ),
           ),
         ),
-        if (widget.providers.length > 1 && MediaQuery.viewInsetsOf(context).bottom == 0)
+        if (widget.providers.length > 1 &&
+            MediaQuery.viewInsetsOf(context).bottom == 0)
           SizedBox(
             height: 52,
             child: ListView(
@@ -1662,7 +1858,11 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
                         selected: selected.contains(p['id']),
                         onSelected: (on) {
                           final ids = Set<String>.of(selected);
-                          if (on) { ids.add(p['id'] as String); } else { ids.remove(p['id']); }
+                          if (on) {
+                            ids.add(p['id'] as String);
+                          } else {
+                            ids.remove(p['id']);
+                          }
                           selectedPreset = null;
                           chooseSources(ids);
                         },
@@ -1672,7 +1872,9 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
                   .toList(),
             ),
           ),
-        if (widget.providers.length > 1 && MediaQuery.viewInsetsOf(context).bottom == 0) presetControls(context),
+        if (widget.providers.length > 1 &&
+            MediaQuery.viewInsetsOf(context).bottom == 0)
+          presetControls(context),
         if (selected.isNotEmpty && MediaQuery.viewInsetsOf(context).bottom == 0)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1797,14 +1999,30 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
             ),
           ),
         if (loading) const LinearProgressIndicator(),
-        if (errors.isNotEmpty) ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.15),
-          child: ListView(shrinkWrap: true, children: errors.entries.map((entry) => ListTile(
-            dense: true, leading: const Icon(Icons.error_outline),
-            title: Text('${entry.key}: ${entry.value}', maxLines: 2),
-            trailing: TextButton(onPressed: loading ? null : () => search(retry: entry.key), child: const Text('Retry')),
-          )).toList()),
-        ),
+        if (errors.isNotEmpty)
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.15,
+            ),
+            child: ListView(
+              shrinkWrap: true,
+              children: errors.entries
+                  .map(
+                    (entry) => ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.error_outline),
+                      title: Text('${entry.key}: ${entry.value}', maxLines: 2),
+                      trailing: TextButton(
+                        onPressed: loading
+                            ? null
+                            : () => search(retry: entry.key),
+                        child: const Text('Retry'),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
         if (selected.isNotEmpty)
           Expanded(
             child: items.isEmpty
