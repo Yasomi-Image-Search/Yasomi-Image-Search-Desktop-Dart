@@ -1419,6 +1419,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
   int releasedRecords = 0;
   final Map<String, String> errors = {};
   final Map<String, int> next = {};
+  final Map<String, int> failedPages = {};
   late Set<String> selected;
   late Engine engine;
   final Set<String> activeRequests = {};
@@ -1440,6 +1441,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
         return;
       }
       setState(() {
+        errors.remove('presentation');
         rendered.clear();
         rendered.addAll(
           groups.map(
@@ -1467,7 +1469,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
     cancelRequests();
     setState(() {
       selected = ids;
-      items.clear(); rendered.clear(); errors.clear(); next.clear();
+      items.clear(); rendered.clear(); errors.clear(); next.clear(); failedPages.clear();
       fetchedRecords = 0; releasedRecords = 0; loading = false;
     });
   }
@@ -1526,6 +1528,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
   }
 
   Future<void> search({bool more = false, String? retry}) async {
+    if (retry == 'presentation') { await refreshPresentation(generation); return; }
     if (query.text.trim().isEmpty || selected.isEmpty) return;
     cancelRequests();
     final id = ++generation;
@@ -1539,23 +1542,25 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
         rendered.clear();
         errors.clear();
         next.clear();
+        failedPages.clear();
         fetchedRecords = 0;
         releasedRecords = 0;
       }
     });
     final queue = (retry == null ? selected.toList() : [retry])
-        .where((p) => !more || next.containsKey(p))
+        .where((p) => !more || (next.containsKey(p) && !failedPages.containsKey(p)))
         .toList();
     Future<void> worker() async {
       while (queue.isNotEmpty && mounted && generation == id) {
         final provider = queue.removeAt(0);
+        final requestedPage = more ? next[provider]! : retry != null ? failedPages[provider] ?? 1 : 1;
         final requestId = '${identityHashCode(this)}-$id-$provider';
         activeRequests.add(requestId);
         try {
           final response = await engine.search(
             text,
             provider,
-            more ? next[provider]! : 1,
+            requestedPage,
             safeOnly: widget.state.safeOnly,
             excludedTags: widget.state.blockedTags,
             requestId: requestId,
@@ -1577,14 +1582,20 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
             for (final error in (response['errors'] as List).cast<Json>()) {
               errors[error['provider'] as String] = error['message'] as String;
             }
-            next.remove(provider);
-            final page = (response['next_pages'] as Json)[provider];
-            if (page is int) next[provider] = page;
+            final failed = (response['errors'] as List).cast<Json>().any((e) => e['provider'] == provider);
+            if (failed) {
+              failedPages[provider] = requestedPage;
+            } else {
+              failedPages.remove(provider);
+              next.remove(provider);
+              final page = (response['next_pages'] as Json)[provider];
+              if (page is int) next[provider] = page;
+            }
           });
           await refreshPresentation(id);
         } catch (e) {
           if (mounted && id == generation) {
-            setState(() => errors[provider] = e.toString());
+            setState(() { errors[provider] = e.toString(); failedPages[provider] = requestedPage; });
           }
         } finally {
           activeRequests.remove(requestId);
@@ -1621,6 +1632,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
                 rendered.clear();
                 errors.clear();
                 next.clear();
+                failedPages.clear();
               });
             },
             textInputAction: TextInputAction.search,
@@ -1807,7 +1819,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
                     onNotification: (event) {
                       if (event.metrics.extentAfter < 600 &&
                           !loading &&
-                          next.isNotEmpty) {
+                          next.keys.any((p) => !failedPages.containsKey(p))) {
                         search(more: true);
                       }
                       return false;
@@ -1837,7 +1849,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
                           ),
                   ),
           ),
-        if (next.isNotEmpty)
+        if (next.keys.any((p) => !failedPages.containsKey(p)))
           Padding(
             padding: const EdgeInsets.all(12),
             child: FilledButton(
