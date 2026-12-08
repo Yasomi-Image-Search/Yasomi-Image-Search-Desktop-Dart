@@ -92,6 +92,35 @@ class FakeEngine extends Engine {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('pending preference hydration blocks interaction until privacy settings load', (tester) async {
+    SharedPreferences.setMockInitialValues({'privateSearch': true, 'queryHistory': ['preserved']});
+    final pending = Completer<SharedPreferences>();
+    final engine = FakeEngine();
+    await tester.pumpWidget(ProviderScope(overrides: [
+      engineProvider.overrideWithValue(engine),
+      preferencesProvider.overrideWith((ref) => pending.future),
+    ], child: const YasomiApp()));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Loading local preferences…'), findsOneWidget);
+    expect(find.text('Hybrid Search'), findsNothing);
+    expect(engine.calls, isEmpty);
+    pending.complete(await SharedPreferences.getInstance());
+    await tester.pumpAndSettle();
+    expect(find.text('Hybrid Search'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('privateSearch'), isTrue);
+    expect(prefs.getStringList('queryHistory'), ['preserved']);
+  });
+  testWidgets('damaged saved metadata stays untouched and cannot expose partial home state', (tester) async {
+    SharedPreferences.setMockInitialValues({'favorites': ['not-json'], 'privateSearch': false});
+    await tester.pumpWidget(ProviderScope(overrides: [engineProvider.overrideWithValue(FakeEngine())], child: const YasomiApp()));
+    await tester.pumpAndSettle();
+    expect(find.text('Retry storage'), findsOneWidget);
+    expect(find.text('Hybrid Search'), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('favorites'), ['not-json']);
+    expect(prefs.getBool('privateSearch'), isFalse);
+  });
   test('remote URL boundary rejects local and executable schemes', () {
     expect(publicHttps('http://example.org/a'), isNull);
     expect(publicHttps('file:///etc/passwd'), isNull);
