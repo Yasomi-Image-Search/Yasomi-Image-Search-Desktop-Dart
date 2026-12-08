@@ -308,7 +308,9 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     Future<void> worker() async {
       try {
         while (mounted) {
-          final job = downloads.where((j) => j['status'] == 'Queued').firstOrNull;
+          final job = downloads
+              .where((j) => j['status'] == 'Queued')
+              .firstOrNull;
           if (job == null) break;
           setState(() => job['status'] = 'Downloading');
           Timer? poll;
@@ -319,19 +321,39 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
             }
             poll = Timer.periodic(const Duration(milliseconds: 500), (_) async {
               try {
-                final progress = await engine.downloadProgress(job['id'] as String);
+                final progress = await engine.downloadProgress(
+                  job['id'] as String,
+                );
                 if (mounted && job['status'] == 'Downloading') {
-                  setState(() { job['bytes'] = progress['bytes'] ?? job['bytes']; job['total'] = progress['total']; });
+                  setState(() {
+                    job['bytes'] = progress['bytes'] ?? job['bytes'];
+                    job['total'] = progress['total'];
+                  });
                 }
-              } catch (_) { /* Completion handles a stopped native worker. */ }
+              } catch (_) {
+                /* Completion handles a stopped native worker. */
+              }
             });
-            final receipt = await engine.download(job['media'] as Json, directory, job['filename'] as String, job['id'] as String);
+            final receipt = await engine.download(
+              job['media'] as Json,
+              directory,
+              job['filename'] as String,
+              job['id'] as String,
+            );
             if (mounted) {
-              setState(() { job.addAll(receipt); job['status'] = 'Complete'; });
+              setState(() {
+                job.addAll(receipt);
+                job['status'] = 'Complete';
+              });
             }
           } catch (error) {
             if (mounted) {
-              setState(() { job['status'] = job['status'] == 'Cancelling' ? 'Cancelled' : 'Failed'; job['error'] = error.toString(); });
+              setState(() {
+                job['status'] = job['status'] == 'Cancelling'
+                    ? 'Cancelled'
+                    : 'Failed';
+                job['error'] = error.toString();
+              });
             }
           } finally {
             poll?.cancel();
@@ -347,9 +369,12 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
         }
       }
     }
+
     activeDownloadLimit ??= downloadConcurrency;
     final tasks = <Future<void>>[];
-    while (mounted && activeDownloadWorkers < activeDownloadLimit! && downloads.any((job) => job['status'] == 'Queued')) {
+    while (mounted &&
+        activeDownloadWorkers < activeDownloadLimit! &&
+        downloads.any((job) => job['status'] == 'Queued')) {
       activeDownloadWorkers++;
       downloading = true;
       tasks.add(worker());
@@ -357,6 +382,7 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     if (!downloading) activeDownloadLimit = null;
     await Future.wait(tasks);
   }
+
   Future<void> cancelJob(Json job, Engine engine) async {
     if (job['status'] == 'Queued') {
       setState(() => job['status'] = 'Cancelled');
@@ -891,33 +917,42 @@ class _HomeState extends ConsumerState<_Home> {
               MaterialPageRoute<void>(builder: (_) => const AccountManager()),
             ),
           ),
-          if (!Platform.isAndroid) ListTile(
-            title: const Text('Download directory'),
-            subtitle: Text(
-              widget.state.downloadDirectory ??
-                  'Downloads / Yasomi (Documents fallback)',
-            ),
-            onTap: () async {
-              final path = await widget.state.askText(
-                context,
-                'Download directory',
-                initial: widget.state.downloadDirectory ?? '',
-              );
-              if (path != null) {
-                final chosen = path.trim();
-                if (chosen.isNotEmpty && !Directory(chosen).isAbsolute) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose an absolute directory, or leave empty for the default.')));
-                  }
-                  return;
-                }
-                widget.state.setState(
-                  () => widget.state.downloadDirectory = chosen.isEmpty ? null : chosen,
+          if (!Platform.isAndroid)
+            ListTile(
+              title: const Text('Download directory'),
+              subtitle: Text(
+                widget.state.downloadDirectory ??
+                    'Downloads / Yasomi (Documents fallback)',
+              ),
+              onTap: () async {
+                final path = await widget.state.askText(
+                  context,
+                  'Download directory',
+                  initial: widget.state.downloadDirectory ?? '',
                 );
-                widget.state.save();
-              }
-            },
-          ),
+                if (path != null) {
+                  final chosen = path.trim();
+                  if (chosen.isNotEmpty && !Directory(chosen).isAbsolute) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Choose an absolute directory, or leave empty for the default.',
+                          ),
+                        ),
+                      );
+                    }
+                    return;
+                  }
+                  widget.state.setState(
+                    () => widget.state.downloadDirectory = chosen.isEmpty
+                        ? null
+                        : chosen,
+                  );
+                  widget.state.save();
+                }
+              },
+            ),
           ListTile(
             title: const Text('Thumbnail cache'),
             subtitle: Text(
@@ -1634,7 +1669,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
                       value: entry.key,
                       enabled: entry.value.intersection(available).isNotEmpty,
                       child: Text(
-                        entry.key,
+                        '${entry.key} · ${entry.value.intersection(available).length}/${entry.value.length} available',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1672,7 +1707,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text(
-                            'Use a name up to80 characters; at most24 presets are retained.',
+                            'Use a name up to 80 characters; at most 24 presets are retained.',
                           ),
                         ),
                       );
