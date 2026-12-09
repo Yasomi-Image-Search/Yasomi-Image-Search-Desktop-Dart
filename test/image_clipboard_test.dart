@@ -1,14 +1,22 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:yasomi_desktop/src/app.dart';
 import 'package:yasomi_desktop/src/engine.dart';
 import 'package:yasomi_desktop/src/image_clipboard.dart';
 import 'package:yasomi_desktop/src/media.dart';
 
 class ClipboardEngine extends Engine {
-  ClipboardEngine(this.bytes);
+  ClipboardEngine(this.bytes, {this.hold = false});
   final Uint8List bytes;
+  final bool hold;
+  final pending = <String, Completer<Uint8List>>{};
+  final cancelled = <String>[];
   int requests = 0;
   String? url;
   @override
@@ -23,8 +31,11 @@ class ClipboardEngine extends Engine {
   }) async {
     requests++;
     this.url = url;
+    if (hold) return pending.putIfAbsent(requestId ?? url, () => Completer<Uint8List>()).future;
     return bytes;
   }
+  @override
+  Future<void> cancelMedia(String requestId) async { cancelled.add(requestId); }
 }
 Json clipboardMedia() => {
   'provider': 'met', 'id': 'copy', 'title': 'Museum image',
@@ -99,4 +110,41 @@ void main() {
     widePicture.dispose();
     await expectLater(clipboardPixels(widePng!.buffer.asUint8List()), throwsStateError);
   });
+  testWidgets('post navigation and disposal cancel pending clipboard publication', (tester) async {
+    final engine = ClipboardEngine(Uint8List(0), hold: true);
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(imageClipboardChannel,
+      (call) async { calls.add(call); return null; });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+      .setMockMethodCallHandler(imageClipboardChannel, null));
+    final item = {...clipboardMedia(), 'metadata': {
+      'additional_images': ['https://images.example.org/second.png'],
+    }};
+    await tester.pumpWidget(ProviderScope(overrides: [engineProvider.overrideWithValue(engine)],
+      child: MaterialApp(home: MediaViewer(item: item)),
+    ));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Copy image'));
+    await tester.tap(find.text('Copy image'));
+    await tester.pump();
+    final firstJob = engine.pending.keys.singleWhere((key) => key.startsWith('clipboard-'));
+    await tester.tap(find.byKey(const ValueKey('next-post-image')));
+    await tester.pump();
+    expect(engine.cancelled, contains(firstJob));
+    engine.pending[firstJob]!.complete(Uint8List.fromList([1, 2, 3]));
+    await tester.pump();
+    expect(calls, isEmpty);
+    await tester.ensureVisible(find.text('Copy image'));
+    await tester.tap(find.text('Copy image'));
+    await tester.pump();
+    final secondJob = engine.pending.keys.singleWhere(
+      (key) => key.startsWith('clipboard-') && key != firstJob);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(engine.cancelled, contains(secondJob));
+    engine.pending[secondJob]!.complete(Uint8List.fromList([1, 2, 3]));
+    await tester.pump();
+    expect(calls, isEmpty);
+    expect(tester.takeException(), isNull);
+  }, skip: !Platform.isWindows && !Platform.isLinux);
 }
