@@ -146,13 +146,28 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
           .where((q) => q.isNotEmpty && q.length <= 256)
           .take(100)
           .toList();
-      final savedIds = saved.map((item) => '${item['provider']}:${item['id']}').toSet();
-      final cleanGroups = groups.map((name, ids) => MapEntry(name,
-          (ids as List).cast<String>().where(savedIds.contains).toList()));
-      final cleanCovers = Map<String, dynamic>.fromEntries(savedCovers.entries
-          .where((entry) => (cleanGroups[entry.key] as List?)?.contains(entry.value) == true));
-      final snapshot = publicLibrarySnapshot({'version': 1, 'favorites': saved,
-        'collections': cleanGroups, 'collectionCovers': cleanCovers, 'preferences': settings});
+      final savedIds = saved
+          .map((item) => '${item['provider']}:${item['id']}')
+          .toSet();
+      final cleanGroups = groups.map(
+        (name, ids) => MapEntry(
+          name,
+          (ids as List).cast<String>().where(savedIds.contains).toList(),
+        ),
+      );
+      final cleanCovers = Map<String, dynamic>.fromEntries(
+        savedCovers.entries.where(
+          (entry) =>
+              (cleanGroups[entry.key] as List?)?.contains(entry.value) == true,
+        ),
+      );
+      final snapshot = publicLibrarySnapshot({
+        'version': 1,
+        'favorites': saved,
+        'collections': cleanGroups,
+        'collectionCovers': cleanCovers,
+        'preferences': settings,
+      });
       final customDirectory = loaded.getString('downloadDirectory');
       await ref
           .read(engineProvider)
@@ -199,7 +214,6 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
           )!;
         }
         adoptLibrarySnapshot(snapshot);
-
       });
     } catch (_) {
       if (mounted) {
@@ -259,29 +273,65 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     }
   }
 
-  Json librarySnapshot({Map<String, Json>? saved, Map<String, Set<String>>? groups,
-      Map<String, String>? covers, Json? settings}) => publicLibrarySnapshot({
-    'version': 1, 'favorites': (saved ?? favorites).values.toList(),
-    'collections': (groups ?? collections).map((name, ids) => MapEntry(name, ids.toList())),
-    'collectionCovers': covers ?? collectionCovers, 'preferences': settings ?? publicPreferences,
+  Json librarySnapshot({
+    Map<String, Json>? saved,
+    Map<String, Set<String>>? groups,
+    Map<String, String>? covers,
+    Json? settings,
+  }) => publicLibrarySnapshot({
+    'version': 1,
+    'favorites': (saved ?? favorites).values.toList(),
+    'collections': (groups ?? collections).map(
+      (name, ids) => MapEntry(name, ids.toList()),
+    ),
+    'collectionCovers': covers ?? collectionCovers,
+    'preferences': settings ?? publicPreferences,
   });
 
   void adoptLibrarySnapshot(Json snapshot) {
-    favorites..clear()..addEntries((snapshot['favorites'] as List).cast<Json>()
-        .map((item) => MapEntry('${item['provider']}:${item['id']}', item)));
-    collections..clear()..addAll((snapshot['collections'] as Json)
-        .map((name, ids) => MapEntry(name, (ids as List).cast<String>().toSet())));
-    collectionCovers..clear()..addAll((snapshot['collectionCovers'] as Map).cast<String, String>());
+    favorites
+      ..clear()
+      ..addEntries(
+        (snapshot['favorites'] as List).cast<Json>().map(
+          (item) => MapEntry('${item['provider']}:${item['id']}', item),
+        ),
+      );
+    collections
+      ..clear()
+      ..addAll(
+        (snapshot['collections'] as Json).map(
+          (name, ids) => MapEntry(name, (ids as List).cast<String>().toSet()),
+        ),
+      );
+    collectionCovers
+      ..clear()
+      ..addAll((snapshot['collectionCovers'] as Map).cast<String, String>());
   }
 
-  bool changeLibrary(void Function(Map<String, Json>, Map<String, Set<String>>, Map<String, String>) change) {
+  bool changeLibrary(
+    void Function(
+      Map<String, Json>,
+      Map<String, Set<String>>,
+      Map<String, String>,
+    )
+    change,
+  ) {
     try {
       final saved = Map<String, Json>.of(favorites);
-      final groups = collections.map((name, ids) => MapEntry(name, Set<String>.of(ids)));
+      final groups = collections.map(
+        (name, ids) => MapEntry(name, Set<String>.of(ids)),
+      );
       final covers = Map<String, String>.of(collectionCovers);
       change(saved, groups, covers);
-      final snapshot = librarySnapshot(saved: saved, groups: groups, covers: covers);
-      setState(() { adoptLibrarySnapshot(snapshot); storageError = null; });
+      final snapshot = librarySnapshot(
+        saved: saved,
+        groups: groups,
+        covers: covers,
+      );
+      setState(() {
+        adoptLibrarySnapshot(snapshot);
+        storageError = null;
+      });
       unawaited(save());
       return true;
     } on FormatException catch (error) {
@@ -294,13 +344,16 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     final key = '${item['provider']}:${item['id']}';
     changeLibrary((saved, groups, covers) {
       if (saved.remove(key) != null) {
-        for (final members in groups.values) { members.remove(key); }
+        for (final members in groups.values) {
+          members.remove(key);
+        }
         covers.removeWhere((_, identity) => identity == key);
       } else {
         saved[key] = checkedLibraryRecord(item);
       }
     });
   }
+
   Future<void> queueDownload(Json media, Engine engine) async {
     await preferenceReady;
     if (!mounted || prefs == null) return;
@@ -310,8 +363,9 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
       return;
     }
     late final Json selected;
-    try { selected = selectedDownloadMedia(media); }
-    on FormatException catch (error) {
+    try {
+      selected = selectedDownloadMedia(media);
+    } on FormatException catch (error) {
       setState(() => storageError = error.message);
       return;
     }
@@ -609,7 +663,9 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     final backup = librarySnapshot();
     final root = destination ?? await getApplicationDocumentsDirectory();
     await root.create(recursive: true);
-    final file = File('${root.path}${Platform.pathSeparator}yasomi-backup-${DateTime.now().microsecondsSinceEpoch}.json');
+    final file = File(
+      '${root.path}${Platform.pathSeparator}yasomi-backup-${DateTime.now().microsecondsSinceEpoch}.json',
+    );
     await file.writeAsString(jsonEncode(backup), flush: true);
     if (mounted) {
       setState(() => storageError = 'Backup saved: ${file.path}');
@@ -619,8 +675,12 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
 
   Future<void> importLibrary(String path, {Engine? engine}) async {
     final bytes = BytesBuilder(copy: false);
-    await for (final chunk in File(path).openRead(0, maxLibrarySnapshotBytes + 1)
-        .timeout(const Duration(seconds: 10))) { bytes.add(chunk); }
+    await for (final chunk
+        in File(path)
+            .openRead(0, maxLibrarySnapshotBytes + 1)
+            .timeout(const Duration(seconds: 10))) {
+      bytes.add(chunk);
+    }
     final content = bytes.takeBytes();
     if (content.length > maxLibrarySnapshotBytes) {
       throw const FormatException('Backup exceeds 8 MiB');
@@ -660,13 +720,20 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     }
     Json proposal() {
       final saved = Map<String, Json>.of(favorites);
-      for (final entry in incoming.entries) { saved[entry.key] = mergeLibraryRecord(saved[entry.key], entry.value); }
-      final groups = collections.map((name, ids) => MapEntry(name, Set<String>.of(ids)));
+      for (final entry in incoming.entries) {
+        saved[entry.key] = mergeLibraryRecord(saved[entry.key], entry.value);
+      }
+      final groups = collections.map(
+        (name, ids) => MapEntry(name, Set<String>.of(ids)),
+      );
       for (final entry in rawGroups.entries) {
-        if (entry.value is! List || (entry.value as List).any((id) => id is! String)) {
+        if (entry.value is! List ||
+            (entry.value as List).any((id) => id is! String)) {
           throw const FormatException('Invalid collection members');
         }
-        groups.putIfAbsent(entry.key, () => {}).addAll((entry.value as List).cast<String>());
+        groups
+            .putIfAbsent(entry.key, () => {})
+            .addAll((entry.value as List).cast<String>());
       }
       final covers = Map<String, String>.of(collectionCovers);
       for (final entry in rawCovers.entries) {
@@ -675,13 +742,24 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
         }
         covers[entry.key] = entry.value as String;
       }
-      return librarySnapshot(saved: saved, groups: groups, covers: covers, settings: rawSettings);
+      return librarySnapshot(
+        saved: saved,
+        groups: groups,
+        covers: covers,
+        settings: rawSettings,
+      );
     }
+
     var snapshot = proposal();
     if (backup.containsKey('preferences') && engine != null) {
       final settings = snapshot['preferences'] as Json;
-      await engine.configureCache((settings['cacheMiB'] as int) * 1024 * 1024, settings['cacheTTL'] as int);
-      try { snapshot = proposal(); } catch (_) {
+      await engine.configureCache(
+        (settings['cacheMiB'] as int) * 1024 * 1024,
+        settings['cacheTTL'] as int,
+      );
+      try {
+        snapshot = proposal();
+      } catch (_) {
         await engine.configureCache(cacheMiB * 1024 * 1024, cacheTTL);
         rethrow;
       }
@@ -698,6 +776,7 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     });
     await save();
   }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     navigatorKey: _navigator,
@@ -1298,7 +1377,11 @@ class _HomeState extends ConsumerState<_Home> {
               );
               if (yes == true) {
                 widget.state.changeLibrary((saved, groups, covers) {
-                  saved.clear(); for (final members in groups.values) { members.clear(); } covers.clear();
+                  saved.clear();
+                  for (final members in groups.values) {
+                    members.clear();
+                  }
+                  covers.clear();
                 });
               }
             },
@@ -2780,10 +2863,10 @@ class _CollectionsPageState extends State<_CollectionsPage> {
                 context,
                 'New collection',
               );
-              if (name != null &&
-                  name.isNotEmpty &&
-                  mounted) {
-                widget.state.changeLibrary((saved, groups, covers) { groups.putIfAbsent(name, () => {}); });
+              if (name != null && name.isNotEmpty && mounted) {
+                widget.state.changeLibrary((saved, groups, covers) {
+                  groups.putIfAbsent(name, () => {});
+                });
                 setState(() {});
               }
             },
@@ -2876,7 +2959,9 @@ class _CollectionsPageState extends State<_CollectionsPage> {
                   if (chosen != null &&
                       mounted &&
                       entry.value.contains(chosen)) {
-                    widget.state.changeLibrary((saved, groups, covers) { covers[entry.key] = chosen; });
+                    widget.state.changeLibrary((saved, groups, covers) {
+                      covers[entry.key] = chosen;
+                    });
                     setState(() {});
                   }
                 }
@@ -2889,12 +2974,14 @@ class _CollectionsPageState extends State<_CollectionsPage> {
                   );
                   if (name != null &&
                       name.isNotEmpty &&
-                          !widget.state.collections.containsKey(name) &&
+                      !widget.state.collections.containsKey(name) &&
                       mounted) {
                     widget.state.changeLibrary((saved, groups, covers) {
                       groups[name] = groups.remove(entry.key)!;
                       final cover = covers.remove(entry.key);
-                      if (cover != null) { covers[name] = cover; }
+                      if (cover != null) {
+                        covers[name] = cover;
+                      }
                     });
                     setState(() {});
                   }
@@ -2922,7 +3009,8 @@ class _CollectionsPageState extends State<_CollectionsPage> {
                   );
                   if (yes == true && mounted) {
                     widget.state.changeLibrary((saved, groups, covers) {
-                      groups.remove(entry.key); covers.remove(entry.key);
+                      groups.remove(entry.key);
+                      covers.remove(entry.key);
                     });
                     setState(() {});
                   }

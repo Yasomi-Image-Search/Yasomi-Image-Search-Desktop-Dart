@@ -9,12 +9,22 @@ const maxLibraryCollections = 500;
 
 Json checkedLibraryRecord(Json row) {
   if (!permittedLibraryMedia(row)) {
-    throw const FormatException('Library contains invalid or restricted media metadata');
+    throw const FormatException(
+      'Library contains invalid or restricted media metadata',
+    );
   }
   final sources = row['_sources'];
-  if (sources != null && (sources is! List || sources.any((source) =>
-      source is! Json || !permittedLibraryMedia(source) || source['_sources'] != null))) {
-    throw const FormatException('Library contains invalid original source metadata');
+  if (sources != null &&
+      (sources is! List ||
+          sources.any(
+            (source) =>
+                source is! Json ||
+                !permittedLibraryMedia(source) ||
+                source['_sources'] != null,
+          ))) {
+    throw const FormatException(
+      'Library contains invalid original source metadata',
+    );
   }
   return publicLibraryRecord(row)!;
 }
@@ -28,14 +38,17 @@ Json mergeLibraryRecord(Json? previous, Json incoming) {
   void retain(Json record) {
     final plain = {...record}..remove('_sources');
     sources['${plain['provider']}:${plain['id']}'] = plain;
-    for (final source in (record['_sources'] as List?)?.cast<Json>() ?? <Json>[]) {
+    for (final source
+        in (record['_sources'] as List?)?.cast<Json>() ?? <Json>[]) {
       sources['${source['provider']}:${source['id']}'] = source;
     }
   }
+
   retain(checkedLibraryRecord(previous));
   retain(current);
   final plain = {...current}..remove('_sources');
-  if (sources.length == 1 && jsonEncode(sources.values.single) == jsonEncode(plain)) {
+  if (sources.length == 1 &&
+      jsonEncode(sources.values.single) == jsonEncode(plain)) {
     return plain;
   }
   return {...current, '_sources': sources.values.toList()};
@@ -55,10 +68,14 @@ Json publicLibrarySnapshot(Json input) {
   final identities = <String>{};
   for (final row in rows) {
     if (row is! Json) {
-      throw const FormatException('Library contains invalid or restricted media metadata');
+      throw const FormatException(
+        'Library contains invalid or restricted media metadata',
+      );
     }
     if (!identities.add('${row['provider']}:${row['id']}')) {
-      throw const FormatException('Library contains duplicate saved identities');
+      throw const FormatException(
+        'Library contains duplicate saved identities',
+      );
     }
     favorites.add(checkedLibraryRecord(row));
   }
@@ -68,13 +85,19 @@ Json publicLibrarySnapshot(Json input) {
   }
   final groups = <String, List<String>>{};
   for (final entry in rawGroups.entries) {
-    if (entry.key is! String || (entry.key as String).isEmpty ||
-        (entry.key as String).length > 120 || entry.value is! List) {
+    if (entry.key is! String ||
+        (entry.key as String).isEmpty ||
+        (entry.key as String).length > 120 ||
+        entry.value is! List) {
       throw const FormatException('Library contains an invalid collection');
     }
     final members = entry.value as List;
-    if (members.any((member) => member is! String || !identities.contains(member))) {
-      throw const FormatException('Collection references an unavailable saved item');
+    if (members.any(
+      (member) => member is! String || !identities.contains(member),
+    )) {
+      throw const FormatException(
+        'Collection references an unavailable saved item',
+      );
     }
     groups[entry.key as String] = members.cast<String>().toSet().toList();
   }
@@ -84,9 +107,12 @@ Json publicLibrarySnapshot(Json input) {
   }
   final covers = <String, String>{};
   for (final entry in rawCovers.entries) {
-    if (entry.key is! String || entry.value is! String ||
+    if (entry.key is! String ||
+        entry.value is! String ||
         groups[entry.key]?.contains(entry.value) != true) {
-      throw const FormatException('Collection cover must reference a saved member');
+      throw const FormatException(
+        'Collection cover must reference a saved member',
+      );
     }
     covers[entry.key as String] = entry.value as String;
   }
@@ -95,11 +121,16 @@ Json publicLibrarySnapshot(Json input) {
     throw const FormatException('Invalid backup preferences');
   }
   final snapshot = <String, dynamic>{
-    'version': 1, 'favorites': favorites, 'collections': groups,
-    'collectionCovers': covers, 'preferences': validatedPreferences(preferences),
+    'version': 1,
+    'favorites': favorites,
+    'collections': groups,
+    'collectionCovers': covers,
+    'preferences': validatedPreferences(preferences),
   };
   if (utf8.encode(jsonEncode(snapshot)).length > maxLibrarySnapshotBytes) {
-    throw const FormatException('Complete library backup exceeds 8 MiB; existing data is unchanged');
+    throw const FormatException(
+      'Complete library backup exceeds 8 MiB; existing data is unchanged',
+    );
   }
   return snapshot;
 }

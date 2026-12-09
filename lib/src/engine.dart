@@ -9,28 +9,27 @@ import 'rust/frb_generated.dart';
 typedef Json = Map<String, dynamic>;
 
 const _mediaFields = {
-    'provider',
-    'id',
-    'title',
-    'source_url',
-    'description',
-    'author',
-    'author_url',
-    'preview_url',
-    'original_url',
-    'license',
-    'attribution',
-    'published_at',
-    'width',
-    'height',
-    'format',
-    'media_type',
-    'file_size',
-    'tags',
-    'rating',
-    'download_allowed',
-  };
-
+  'provider',
+  'id',
+  'title',
+  'source_url',
+  'description',
+  'author',
+  'author_url',
+  'preview_url',
+  'original_url',
+  'license',
+  'attribution',
+  'published_at',
+  'width',
+  'height',
+  'format',
+  'media_type',
+  'file_size',
+  'tags',
+  'rating',
+  'download_allowed',
+};
 
 final _publicMetadataProviders = <String>{
   'openverse',
@@ -75,10 +74,17 @@ bool permittedLibraryMedia(Json item) {
     return false;
   }
   for (final (key, maximum) in [
-    ('description', 65536), ('attribution', 65536),
-    ('author', 4096), ('author_url', 4096), ('preview_url', 4096),
-    ('original_url', 4096), ('license', 4096), ('published_at', 128),
-    ('format', 128), ('media_type', 128), ('rating', 128),
+    ('description', 65536),
+    ('attribution', 65536),
+    ('author', 4096),
+    ('author_url', 4096),
+    ('preview_url', 4096),
+    ('original_url', 4096),
+    ('license', 4096),
+    ('published_at', 128),
+    ('format', 128),
+    ('media_type', 128),
+    ('rating', 128),
   ]) {
     final value = item[key];
     if (value != null && (value is! String || value.length > maximum)) {
@@ -146,10 +152,13 @@ Json selectedDownloadMedia(Json item) {
   }
   final selected = _plainPublicMedia(item);
   if (utf8.encode(jsonEncode(selected)).length > maxNativeDownloadMediaBytes) {
-    throw const FormatException('Selected download metadata exceeds 128 KiB; no download was queued');
+    throw const FormatException(
+      'Selected download metadata exceeds 128 KiB; no download was queued',
+    );
   }
   return selected;
 }
+
 Json publicRecordMetadata(dynamic value) {
   if (value is! Map) {
     return {};
