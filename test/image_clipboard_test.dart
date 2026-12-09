@@ -50,7 +50,8 @@ void main() {
       expect(permittedImageCopy({...media, ...patch}), isFalse);
     }
   });
-  testWidgets('bounded original pixels and credits reach the native clipboard', (tester) async {
+  test('bounded original pixels and credits reach the native clipboard', () async {
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final recorder = ui.PictureRecorder();
     ui.Canvas(recorder).drawRect(const ui.Rect.fromLTWH(0, 0, 1, 1),
         ui.Paint()..color = const ui.Color(0xffff0000));
@@ -61,9 +62,9 @@ void main() {
     image.dispose();
     picture.dispose();
     final calls = <MethodCall>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(imageClipboardChannel,
+    messenger.setMockMethodCallHandler(imageClipboardChannel,
       (call) async { calls.add(call); return null; });
-    addTearDown(() => tester.binding.defaultBinaryMessenger
+    addTearDown(() => messenger
       .setMockMethodCallHandler(imageClipboardChannel, null));
     final engine = ClipboardEngine(pixel);
     expect(await copyPermittedImage(engine, clipboardMedia(),
@@ -89,5 +90,13 @@ void main() {
       clipboardMedia(), requestId: 'bad-image', isCurrent: () => true), throwsA(anything));
     expect(calls.length, 1);
     await expectLater(clipboardPixels(Uint8List(12 * 1024 * 1024 + 1)), throwsStateError);
+    final wideRecorder = ui.PictureRecorder();
+    ui.Canvas(wideRecorder).drawColor(const ui.Color(0xffff0000), ui.BlendMode.src);
+    final widePicture = wideRecorder.endRecording();
+    final wideImage = await widePicture.toImage(4097, 1);
+    final widePng = await wideImage.toByteData(format: ui.ImageByteFormat.png);
+    wideImage.dispose();
+    widePicture.dispose();
+    await expectLater(clipboardPixels(widePng!.buffer.asUint8List()), throwsStateError);
   });
 }

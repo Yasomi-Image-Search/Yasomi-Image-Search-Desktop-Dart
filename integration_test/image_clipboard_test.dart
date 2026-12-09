@@ -46,7 +46,7 @@ void main() {
       media, requestId: 'native-copy', isCurrent: () => true), isTrue);
     // Rejected payloads must not erase the existing clipboard selection.
     for (final patch in [
-      {'width': 4097}, {'width': -1}, {'height': 4097},
+      {'width': 4097}, {'width': -1}, {'height': 4097}, {'width': 4096, 'height': 4096},
       {'rgba': Uint8List(3)}, {'text': ''}, {'width': '2'},
     ]) {
       await expectLater(imageClipboardChannel.invokeMethod<void>('writeImage', {
