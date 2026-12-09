@@ -625,7 +625,13 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     if (content.length > maxLibrarySnapshotBytes) {
       throw const FormatException('Backup exceeds 8 MiB');
     }
-    final decoded = jsonDecode(utf8.decode(content));
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(content));
+    } on FormatException {
+      // Parser exceptions may include fragments of the imported document.
+      throw const FormatException('Backup is not valid UTF-8 JSON');
+    }
     if (decoded is! Json || decoded['version'] != 1) {
       throw const FormatException('Unsupported backup version');
     }
