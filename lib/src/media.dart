@@ -312,3 +312,35 @@ class _BoundedMediaState extends State<BoundedMedia>
     );
   }
 }
+
+/// Decode one original frame for explicit clipboard use, without resizing it.
+Future<(int, int, Uint8List)> clipboardPixels(Uint8List bytes) =>
+    _withDecodeSlot(() async {
+      if (bytes.isEmpty || bytes.length > 12 * 1024 * 1024) {
+        throw StateError('Image exceeds clipboard byte limit');
+      }
+      ui.ImmutableBuffer? buffer;
+      ui.ImageDescriptor? descriptor;
+      ui.Codec? codec;
+      ui.Image? image;
+      try {
+        buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+        descriptor = await ui.ImageDescriptor.encoded(buffer);
+        if (descriptor.width <= 0 || descriptor.height <= 0 ||
+            descriptor.width > 4096 || descriptor.height > 4096 ||
+            descriptor.width * descriptor.height > 4 * 1024 * 1024) {
+          throw StateError('Image exceeds clipboard pixel limit');
+        }
+        codec = await descriptor.instantiateCodec();
+        image = (await codec.getNextFrame()).image;
+        final pixels = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+        if (pixels == null) throw StateError('Image pixels unavailable');
+        return (image.width, image.height,
+            pixels.buffer.asUint8List(pixels.offsetInBytes, pixels.lengthInBytes));
+      } finally {
+        image?.dispose();
+        codec?.dispose();
+        descriptor?.dispose();
+        buffer?.dispose();
+      }
+    });

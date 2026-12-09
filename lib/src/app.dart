@@ -15,6 +15,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'engine.dart';
 import 'media.dart';
 import 'post_images.dart';
+import 'image_clipboard.dart';
 import 'branding.dart';
 import 'accounts.dart';
 import 'preferences.dart';
@@ -2379,6 +2380,9 @@ class MediaViewer extends StatefulWidget {
 class _MediaViewerState extends State<MediaViewer> {
   late int index;
   int postIndex = 0;
+  String? clipboardJob;
+  Engine? clipboardEngine;
+  int clipboardSequence = 0;
   Json get currentItem =>
       widget.gallery.isEmpty ? widget.item : widget.gallery[index];
   static bool sameItem(Json a, Json b) =>
@@ -2398,6 +2402,7 @@ class _MediaViewerState extends State<MediaViewer> {
 
   @override
   void dispose() {
+    cancelClipboard();
     focus.dispose();
     if (Platform.isAndroid) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -2417,6 +2422,7 @@ class _MediaViewerState extends State<MediaViewer> {
   @override
   void didUpdateWidget(covariant MediaViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    cancelClipboard();
     final oldItem =
         oldWidget.gallery.isEmpty || index >= oldWidget.gallery.length
         ? oldWidget.item
@@ -2436,10 +2442,45 @@ class _MediaViewerState extends State<MediaViewer> {
     postIndex = nextPost < 0 ? 0 : nextPost;
   }
 
+  void cancelClipboard() {
+    final job = clipboardJob;
+    if (job != null) {
+      clipboardJob = null;
+      final engine = clipboardEngine;
+      if (engine != null) unawaited(engine.cancelMedia(job));
+    }
+  }
+
+  Future<void> copyImage(Json media) async {
+    if (clipboardJob != null) return;
+    final engine = ProviderScope.containerOf(context, listen: false).read(engineProvider);
+    final job = 'clipboard-${DateTime.now().microsecondsSinceEpoch}-${clipboardSequence++}';
+    clipboardEngine = engine;
+    setState(() => clipboardJob = job);
+    try {
+      final copied = await copyPermittedImage(engine, media,
+        requestId: job, isCurrent: () => mounted && clipboardJob == job);
+      if (copied && mounted && clipboardJob == job) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Image and source attribution copied'),
+        ));
+      }
+    } catch (_) {
+      if (mounted && clipboardJob == job) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not copy image. It may exceed the 4 megapixel limit.'),
+        ));
+      }
+    } finally {
+      if (mounted && clipboardJob == job) setState(() => clipboardJob = null);
+    }
+  }
+
   void move(int delta) {
     if (widget.gallery.isEmpty) return;
     final next = index + delta;
     if (next >= 0 && next < widget.gallery.length) {
+      cancelClipboard();
       setState(() {
         index = next;
         postIndex = 0;
@@ -2450,6 +2491,7 @@ class _MediaViewerState extends State<MediaViewer> {
   void movePost(int delta) {
     final next = postIndex + delta;
     if (next >= 0 && next < postImageUrls(currentItem).length) {
+      cancelClipboard();
       setState(() => postIndex = next);
     }
   }
@@ -2691,6 +2733,16 @@ class _MediaViewerState extends State<MediaViewer> {
                                 },
                                 icon: const Icon(Icons.download),
                                 label: const Text('Download'),
+                              ),
+                            if ((Platform.isWindows || Platform.isLinux) &&
+                                permittedImageCopy(selectedMedia))
+                              Tooltip(
+                                message: 'Copies original pixels and source attribution; animated media copies its first frame. Maximum 4 megapixels.',
+                                child: TextButton.icon(
+                                  onPressed: clipboardJob != null ? null : () => copyImage(selectedMedia),
+                                  icon: const Icon(Icons.copy_all),
+                                  label: Text(clipboardJob == null ? 'Copy image' : 'Copying image…'),
+                                ),
                               ),
                             TextButton.icon(
                               onPressed: image == null
