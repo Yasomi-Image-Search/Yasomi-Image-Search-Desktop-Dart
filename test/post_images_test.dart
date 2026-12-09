@@ -194,6 +194,7 @@ void main() {
         'metadata': <String, dynamic>{},
       };
       Json? downloaded;
+      Json? favorited;
       Json? collected;
       await tester.pumpWidget(
         ProviderScope(
@@ -203,6 +204,7 @@ void main() {
               item: first,
               gallery: [first, second],
               download: (value) => downloaded = value,
+              favorite: (value) => favorited = value,
               collection: (value) => collected = value,
             ),
           ),
@@ -227,9 +229,11 @@ void main() {
       expect(engine.cancelled, contains(oldJob));
       expect(find.text('1920 × 1080'), findsNothing);
       expect(find.text('Museum attribution'), findsOneWidget);
+      await tester.ensureVisible(find.text('Copy image URL'));
       await tester.tap(find.text('Copy image URL'));
       await tester.pump();
       expect(copied, 'https://images.example.org/second.jpg');
+      await tester.ensureVisible(find.text('Download'));
       await tester.tap(find.text('Download'));
       await tester.pump();
       expect(
@@ -238,6 +242,12 @@ void main() {
       );
       expect(downloaded!['attribution'], 'Museum attribution');
       expect(downloaded!['_sources'], first['_sources']);
+      await tester.ensureVisible(find.text('Toggle favorite'));
+      await tester.tap(find.text('Toggle favorite'));
+      await tester.pump();
+      expect(favorited!['original_url'], first['original_url']);
+      expect(favorited!['_sources'], first['_sources']);
+      await tester.ensureVisible(find.text('Collection'));
       await tester.tap(find.text('Collection'));
       await tester.pump();
       expect(

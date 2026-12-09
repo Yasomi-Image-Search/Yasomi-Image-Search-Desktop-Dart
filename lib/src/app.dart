@@ -2276,6 +2276,7 @@ class MediaGrid extends StatelessWidget {
                         builder: (_) => MediaViewer(
                           item: item,
                           gallery: List<Json>.unmodifiable(items),
+                          favorite: favorite,
                           collection: collection,
                           download: download,
                         ),
@@ -2361,12 +2362,14 @@ class MediaViewer extends StatefulWidget {
   const MediaViewer({
     super.key,
     required this.item,
+    this.favorite,
     this.collection,
     this.download,
     this.gallery = const [],
   });
   final Json item;
   final List<Json> gallery;
+  final void Function(Json)? favorite;
   final void Function(Json)? collection;
   final void Function(Json)? download;
   @override
@@ -2454,6 +2457,7 @@ class _MediaViewerState extends State<MediaViewer> {
   @override
   Widget build(BuildContext context) {
     final item = currentItem;
+    final favorite = widget.favorite;
     final collection = widget.collection;
     final download = widget.download;
     final images = postImageUrls(item);
@@ -2655,6 +2659,12 @@ class _MediaViewerState extends State<MediaViewer> {
                         Wrap(
                           spacing: 12,
                           children: [
+                            if (favorite != null && permittedLibraryMedia(item))
+                              TextButton.icon(
+                                onPressed: () => favorite(item),
+                                icon: const Icon(Icons.favorite_border),
+                                label: const Text('Toggle favorite'),
+                              ),
                             if (collection != null &&
                                 permittedLibraryMedia(item))
                               TextButton.icon(
