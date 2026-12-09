@@ -2453,23 +2453,35 @@ class _MediaViewerState extends State<MediaViewer> {
 
   Future<void> copyImage(Json media) async {
     if (clipboardJob != null) return;
-    final engine = ProviderScope.containerOf(context, listen: false).read(engineProvider);
-    final job = 'clipboard-${DateTime.now().microsecondsSinceEpoch}-${clipboardSequence++}';
+    final engine = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(engineProvider);
+    final job =
+        'clipboard-${DateTime.now().microsecondsSinceEpoch}-${clipboardSequence++}';
     clipboardEngine = engine;
     setState(() => clipboardJob = job);
     try {
-      final copied = await copyPermittedImage(engine, media,
-        requestId: job, isCurrent: () => mounted && clipboardJob == job);
+      final copied = await copyPermittedImage(
+        engine,
+        media,
+        requestId: job,
+        isCurrent: () => mounted && clipboardJob == job,
+      );
       if (copied && mounted && clipboardJob == job) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Image and source attribution copied'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Image and source attribution copied')),
+        );
       }
     } catch (_) {
       if (mounted && clipboardJob == job) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Could not copy image. It may exceed the 4 megapixel limit.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not copy image. It may exceed the 4 megapixel limit.',
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted && clipboardJob == job) setState(() => clipboardJob = null);
@@ -2739,9 +2751,15 @@ class _MediaViewerState extends State<MediaViewer> {
                               Tooltip(
                                 message: 'Copies original pixels and source attribution; animated media copies its first frame. Maximum 4 megapixels.',
                                 child: TextButton.icon(
-                                  onPressed: clipboardJob != null ? null : () => copyImage(selectedMedia),
+                                  onPressed: clipboardJob != null
+                                      ? null
+                                      : () => copyImage(selectedMedia),
                                   icon: const Icon(Icons.copy_all),
-                                  label: Text(clipboardJob == null ? 'Copy image' : 'Copying image…'),
+                                  label: Text(
+                                    clipboardJob == null
+                                        ? 'Copy image'
+                                        : 'Copying image…',
+                                  ),
                                 ),
                               ),
                             TextButton.icon(
