@@ -65,3 +65,5 @@ Public library snapshots share an 8 MiB complete-backup budget, including every 
 
 Permitted still images can be copied with attribution through the native Windows/Linux clipboard. Provider/license gates, decode budgets, late-result cancellation and independent OS-reader checks are documented in [IMAGE_CLIPBOARD.md](docs/IMAGE_CLIPBOARD.md). Multi-image posts retain their selected source provenance through navigation, favorites, collections and downloads.
 Local history supplies up to five bounded matching query suggestions when Private search is off. Typing does not send a request; choosing a suggestion submits that query. Collection names can be filtered without changing membership.
+
+Media cards provide right-click and long-press menus using the existing source-aware viewer, favorite, collection, download and HTTPS URL actions. Restricted actions remain disabled. The viewer reads committed favorite membership after an action and displays library rejection feedback without an optimistic saved icon.
