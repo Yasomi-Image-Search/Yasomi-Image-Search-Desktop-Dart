@@ -1,0 +1,11 @@
+# Image clipboard
+
+Windows and Linux offer **Copy image** only for the pinned engine's four download-enabled providers and recognized reusable rights. Preview-only results, unsupported providers, unknown licenses and denied downloads do not acquire copy permission. The selected original image is fetched through the engine's HTTPS/public-address/bounded-media path; no native handler fetches URLs or opens files.
+
+The explicit copy action decodes one original frame, with a 12 MiB encoded limit and a 4 megapixel decoded limit (each side at most 4096). Larger images are rejected rather than silently resized. Animated media copies the first frame; the viewer explains this. Copy uses the shared two-worker decode budget, disposes decoder resources, and checks its view generation before clipboard publication. Navigation and disposal cancel the owned media request and suppress late publication.
+
+Native handlers independently validate dimensions, exact RGBA byte count, text type and attribution size before touching the clipboard. Image pixels and public creator/license/attribution/source text are offered together. Windows uses a movable CF_DIBV5 allocation with explicit RGBA masks plus CF_UNICODETEXT; successful SetClipboardData calls transfer allocation ownership to Windows. GTK owns image/text targets while the application remains open. Persistence after closing the Linux app depends on the desktop clipboard manager; no universal persistence claim is made.
+
+Hosted verification includes Dart policy/decoder/stale-operation tests, real native channel rejection tests and independent OS clipboard readers checking red/blue pixels and creator/source text on Windows and Linux X11. These new checks must pass before this feature is considered verified; compile success alone does not establish a clipboard round trip. Wayland behavior and other image editors require separate evidence.
+
+Official API references: [Win32 clipboard operations](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-operations), [SetClipboardData ownership](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setclipboarddata), [GTK clipboard ownership and target APIs](https://docs.gtk.org/gtk3/class.Clipboard.html).
