@@ -67,3 +67,5 @@ Permitted still images can be copied with attribution through the native Windows
 Local history supplies up to five bounded matching query suggestions when Private search is off. Typing does not send a request; choosing a suggestion submits that query. Collection names can be filtered without changing membership.
 
 Media cards provide right-click and long-press menus using the existing source-aware viewer, favorite, collection, download and HTTPS URL actions. Restricted actions remain disabled. The viewer reads committed favorite membership after an action and displays library rejection feedback without an optimistic saved icon.
+
+Viewer and menu downloads acknowledge actual queue insertion; rejected metadata, templates, destinations and full queues do not claim acceptance or evict prior history. Each admitted job retains its prepared directory. Full attribution is available in a bounded selectable-text dialog while the normal viewer remains compact. [Benchmark schema 2](docs/BENCHMARK_CONTRACT.md) separates encoded thumbnail bytes from decode/paint timings.
