@@ -26,6 +26,15 @@ if (-not (Test-Path -LiteralPath $metrics)) { throw 'Application did not write w
 [ordered]@{
     renderer = 'Flutter Windows default renderer'
     configuration = 'release'
+    metric_schema_version = 2
+    workload_id = 'yasomi-openverse-moon-full-v1'
+    metric_definitions = [ordered]@{
+        os_window_handle_ready_ms = 'first observed nonzero OS window handle, relative to process launch requested; not first paint'
+        total_workload_ms = 'process launch requested through complete workflow process exit, including network and three screenshot-settle waits'
+        sampled_peak_working_set_bytes = 'maximum process working set observed at approximately 20ms intervals; excludes GPU memory'
+        sampled_cpu_ms = 'last observed process total CPU time at approximately 20ms intervals; may miss work after the final sample'
+        application = 'application.metric_definitions defines normalized response and encoded thumbnail byte boundaries; legacy thumbnail timing is not a cross-edition comparison'
+    }
     source = (git rev-parse HEAD)
     os_window_handle_ready_ms = $windowMs
     total_workload_ms = $watch.ElapsedMilliseconds
