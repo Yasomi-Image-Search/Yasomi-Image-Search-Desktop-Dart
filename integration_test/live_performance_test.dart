@@ -56,6 +56,7 @@ void main() {
       final definitions = result?['metric_definitions'] as Map?;
       expect(definitions?['search_first_response_ms'], isA<String>());
       expect(definitions?['search_first_thumbnail_bytes_ms'], isA<String>());
+      expect(result?['download_provider_directory'], isTrue);
       expect(result?['favorite_persisted'], isTrue);
       expect(result?['collection_restored'], isTrue);
       expect(result?['history_persisted'], isTrue);
