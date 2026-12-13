@@ -100,7 +100,7 @@ Future<void> main(List<String> arguments) async {
     final path = Platform.environment[variable];
     require(
       path != null &&
-          path.startsWith(Platform.environment['RUNNER_TEMP']! + '/'),
+          path.startsWith('${Platform.environment['RUNNER_TEMP']}/'),
       'Isolated runner XDG directory required',
     );
   }
