@@ -124,16 +124,19 @@ Future<void> main(List<String> arguments) async {
       stderr.writeln('Hosted proof watchdog expired');
       exit(2);
     });
-    final cgroup = (await File('/proc/self/cgroup').readAsLines())
-        .singleWhere((line) => line.startsWith('0::'))
-        .substring(3);
+    final cgroup = (await File(
+      '/proc/self/cgroup',
+    ).readAsLines()).singleWhere((line) => line.startsWith('0::')).substring(3);
     final memoryMax = int.parse(
       await File('/sys/fs/cgroup$cgroup/memory.max').readAsString(),
     );
     final swapMax = int.parse(
       await File('/sys/fs/cgroup$cgroup/memory.swap.max').readAsString(),
     );
-    require(memoryMax == 512 * 1024 * 1024 && swapMax == 0, 'Actual cgroup limits');
+    require(
+      memoryMax == 512 * 1024 * 1024 && swapMax == 0,
+      'Actual cgroup limits',
+    );
     report['memory_max_bytes'] = memoryMax;
     report['swap_max_bytes'] = swapMax;
     WidgetsFlutterBinding.ensureInitialized();
