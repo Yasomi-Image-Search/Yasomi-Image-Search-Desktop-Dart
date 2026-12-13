@@ -39,19 +39,21 @@ Iterable<Element> elements(Element root) sync* {
   }
 }
 
-dynamic stateNamed(GlobalKey key, String name) => elements(
-  key.currentContext! as Element,
-).whereType<StatefulElement>().firstWhere(
-  (element) => element.state.runtimeType.toString() == name,
-).state;
+dynamic stateNamed(GlobalKey key, String name) =>
+    elements(key.currentContext! as Element)
+        .whereType<StatefulElement>()
+        .firstWhere((element) => element.state.runtimeType.toString() == name)
+        .state;
 
 Future<void> capture(GlobalKey key, Directory root, String name) async {
   await WidgetsBinding.instance.endOfFrame;
-  final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final boundary =
+      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   final image = await boundary.toImage(pixelRatio: 1);
   try {
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    await File('${root.path}/$name.png').writeAsBytes(bytes!.buffer.asUint8List());
+    await File('${root.path}/$name.png')
+        .writeAsBytes(bytes!.buffer.asUint8List());
   } finally {
     image.dispose();
   }
@@ -63,28 +65,44 @@ class FixtureMediaEngine extends NativeEngine {
   int fetched = 0;
   int cancelled = 0;
   @override
-  Future<Uint8List> mediaBytes(String url, {
-    String provider = 'openverse', String? requestId,
+  Future<Uint8List> mediaBytes(
+    String url, {
+    String provider = 'openverse',
+    String? requestId,
   }) async {
     fetched++;
     await Future<void>.delayed(const Duration(milliseconds: 12));
     return bytes;
   }
+
   @override
-  Future<void> cancelMedia(String requestId) async { cancelled++; }
+  Future<void> cancelMedia(String requestId) async {
+    cancelled++;
+  }
 }
 
 Future<void> main(List<String> arguments) async {
   // Refuse ordinary desktop execution or accidental access to user preferences.
-  require(Platform.isLinux && Platform.environment['GITHUB_ACTIONS'] == 'true' &&
-      arguments.contains('--hosted-proof'), 'Hosted Linux proof only');
+  require(
+    Platform.isLinux &&
+        Platform.environment['GITHUB_ACTIONS'] == 'true' &&
+        arguments.contains('--hosted-proof'),
+    'Hosted Linux proof only',
+  );
   final output = Platform.environment['YASOMI_PROOF_OUTPUT'];
   final fixture = Platform.environment['YASOMI_PROOF_FIXTURE'];
   require(output != null && fixture != null, 'Explicit proof paths required');
-  for (final variable in ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME']) {
+  for (final variable in [
+    'XDG_CONFIG_HOME',
+    'XDG_DATA_HOME',
+    'XDG_CACHE_HOME',
+  ]) {
     final path = Platform.environment[variable];
-    require(path != null && path.startsWith(Platform.environment['RUNNER_TEMP']! + '/'),
-        'Isolated runner XDG directory required');
+    require(
+      path != null &&
+          path.startsWith(Platform.environment['RUNNER_TEMP']! + '/'),
+      'Isolated runner XDG directory required',
+    );
   }
   final root = Directory(output!);
   require(!await root.exists(), 'Proof output must be exclusively created');
@@ -93,7 +111,9 @@ Future<void> main(List<String> arguments) async {
     'schema_version': 1,
     'scope': 'Linux release; native preferences and offline search; synthetic GIF transport and real grid/codec',
     'source_sha': Platform.environment['GITHUB_SHA'],
-    'renderer_requested': Platform.environment['LIBGL_ALWAYS_SOFTWARE'] == '1' ? 'software Mesa' : 'default',
+    'renderer_requested': Platform.environment['LIBGL_ALWAYS_SOFTWARE'] == '1'
+        ? 'software Mesa'
+        : 'default',
     'gpu_usage': null,
     'gpu_usage_reason': 'Not measured on hosted virtual display',
   };
@@ -105,37 +125,78 @@ Future<void> main(List<String> arguments) async {
       exit(2);
     });
     WidgetsFlutterBinding.ensureInitialized();
-    SharedPreferences.setPrefix('yasomi_hosted_proof_${DateTime.now().microsecondsSinceEpoch}.');
+    SharedPreferences.setPrefix(
+      'yasomi_hosted_proof_${DateTime.now().microsecondsSinceEpoch}.',
+    );
     await NativeEngine.initialize();
     final native = NativeEngine();
     final preferences = await SharedPreferences.getInstance();
     final favorite = <String, dynamic>{
-      'id': 'hosted-preservation', 'provider': 'artic', 'title': 'Owned metadata fixture',
-      'source_url': 'https://www.artic.edu/artworks/1', 'download_allowed': false,
+      'id': 'hosted-preservation',
+      'provider': 'artic',
+      'title': 'Owned metadata fixture',
+      'source_url': 'https://www.artic.edu/artworks/1',
+      'download_allowed': false,
     };
     final saved = jsonEncode(favorite);
     const corrupt = '{deliberately malformed collection metadata';
-    require(await preferences.setStringList('favorites', [saved]), 'Fixture favorite write');
-    require(await preferences.setString('collections', corrupt), 'Fixture corrupt write');
-    require(await preferences.setBool('privateSearch', true), 'Fixture privacy write');
+    require(
+      await preferences.setStringList('favorites', [saved]),
+      'Fixture favorite write',
+    );
+    require(
+      await preferences.setString('collections', corrupt),
+      'Fixture corrupt write',
+    );
+    require(
+      await preferences.setBool('privateSearch', true),
+      'Fixture privacy write',
+    );
     final app = GlobalKey();
     final boundary = GlobalKey();
-    runApp(RepaintBoundary(key: boundary, child: ProviderScope(child: YasomiApp(key: app))));
-    await until(() => app.currentState != null && (app.currentState as dynamic).storageError != null,
-        'Corrupt storage must fail closed');
+    runApp(
+      RepaintBoundary(
+        key: boundary,
+        child: ProviderScope(child: YasomiApp(key: app)),
+      ),
+    );
+    await until(
+      () =>
+          app.currentState != null &&
+          (app.currentState as dynamic).storageError != null,
+      'Corrupt storage must fail closed',
+    );
     final dynamic state = app.currentState;
-    require(state.prefs == null, 'Malformed metadata must not enable storage writes');
+    require(
+      state.prefs == null,
+      'Malformed metadata must not enable storage writes',
+    );
     await state.save();
     await preferences.reload();
-    require(preferences.getString('collections') == corrupt, 'Corrupt bytes overwritten');
-    require(preferences.getStringList('favorites')!.single == saved, 'Valid favorite overwritten');
-    require(preferences.getBool('privateSearch') == true, 'Privacy overwritten');
+    require(
+      preferences.getString('collections') == corrupt,
+      'Corrupt bytes overwritten',
+    );
+    require(
+      preferences.getStringList('favorites')!.single == saved,
+      'Valid favorite overwritten',
+    );
+    require(
+      preferences.getBool('privateSearch') == true,
+      'Privacy overwritten',
+    );
     await capture(boundary, root, 'corrupt-storage');
-    require(await preferences.setString('collections', '{}'), 'Owned fixture repair');
+    require(
+      await preferences.setString('collections', '{}'),
+      'Owned fixture repair',
+    );
     await state.load();
     await until(() => state.prefs != null, 'Owned storage recovery');
-    require(state.favorites['artic:hosted-preservation']['title'] == favorite['title'],
-        'Recovery lost valid favorite');
+    require(
+      state.favorites['artic:hosted-preservation']['title'] ==
+          favorite['title'],
+      'Recovery lost valid favorite',
+    );
     require(state.privateSearch == true, 'Recovery lost private setting');
     report['corrupt_metadata_preserved'] = true;
     report['native_storage_recovered'] = true;
@@ -144,54 +205,124 @@ Future<void> main(List<String> arguments) async {
     // This workflow runs in a network namespace with only loopback available.
     state.searchTimeoutSeconds = 5;
     final providers = await native.providers();
-    await until(() => elements(app.currentContext! as Element).whereType<StatefulElement>()
-        .any((element) => element.state.runtimeType.toString() == '_HomeState'), 'Home controller');
+    await until(
+      () => elements(app.currentContext! as Element)
+          .whereType<StatefulElement>()
+          .any(
+            (element) => element.state.runtimeType.toString() == '_HomeState',
+          ),
+      'Home controller',
+    );
     final dynamic home = stateNamed(app, '_HomeState');
-    home.open(providers.where((p) => p['id'] == 'openverse').toList(), 'Openverse');
-    await until(() => elements(app.currentContext! as Element).whereType<StatefulElement>()
-        .any((element) => element.state.runtimeType.toString() == '_SearchPageState'), 'Search controller');
+    home.open(
+      providers.where((p) => p['id'] == 'openverse').toList(),
+      'Openverse',
+    );
+    await until(
+      () => elements(app.currentContext! as Element)
+          .whereType<StatefulElement>()
+          .any(
+            (element) =>
+                element.state.runtimeType.toString() == '_SearchPageState',
+          ),
+      'Search controller',
+    );
     final dynamic search = stateNamed(app, '_SearchPageState');
     search.query.text = 'moon';
     await search.search();
-    require(search.loading == false && search.errors['openverse'] != null &&
-        search.failedPages['openverse'] == 1, 'Offline page1 must expose independent retry');
+    require(
+      search.loading == false &&
+          search.errors['openverse'] != null &&
+          search.failedPages['openverse'] == 1,
+      'Offline page1 must expose independent retry',
+    );
     await search.search(retry: 'openverse');
-    require(search.loading == false && search.errors['openverse'] != null &&
-        search.failedPages['openverse'] == 1, 'Offline retry must retain failed page1');
-    require(state.queryHistory.isEmpty, 'Private offline query must not enter history');
+    require(
+      search.loading == false &&
+          search.errors['openverse'] != null &&
+          search.failedPages['openverse'] == 1,
+      'Offline retry must retain failed page1',
+    );
+    require(
+      state.queryHistory.isEmpty,
+      'Private offline query must not enter history',
+    );
     report['offline_native_controller_retry_page'] = 1;
     await capture(boundary, root, 'offline-retry');
 
     final bytes = await File(fixture!).readAsBytes();
-    require(bytes.length <= 1024 * 1024 && bytes.length > 10, 'Bounded recorded GIF fixture');
+    require(
+      bytes.length <= 1024 * 1024 && bytes.length > 10,
+      'Bounded recorded GIF fixture',
+    );
     final engine = FixtureMediaEngine(bytes);
     final gridBoundary = GlobalKey();
     var rows = <Json>[];
     for (var page = 0; page < 20; page++) {
-      rows = resultWindow(rows, List<Json>.generate(100, (index) {
-        final id = page * 100 + index;
-        return {
-          'provider': 'artic', 'id': '$id', 'title': 'Recorded preview $id',
-          'source_url': 'https://www.artic.edu/artworks/$id',
-          'preview_url': 'https://images.example.org/fixture-$id.gif',
-          'width': 256, 'height': 256, 'media_type': 'gif', 'format': 'gif',
-          'author': 'Synthetic fixture', 'download_allowed': false,
-        };
-      }), {'artic'});
+      rows = resultWindow(
+        rows,
+        List<Json>.generate(100, (index) {
+          final id = page * 100 + index;
+          return {
+            'provider': 'artic',
+            'id': '$id',
+            'title': 'Recorded preview $id',
+            'source_url': 'https://www.artic.edu/artworks/$id',
+            'preview_url': 'https://images.example.org/fixture-$id.gif',
+            'width': 256,
+            'height': 256,
+            'media_type': 'gif',
+            'format': 'gif',
+            'author': 'Synthetic fixture',
+            'download_allowed': false,
+          };
+        }),
+        {'artic'},
+      );
     }
-    require(rows.length == 600, 'Production metadata window must remain bounded');
-    runApp(ProviderScope(overrides: [engineProvider.overrideWithValue(engine)],
-      child: MaterialApp(home: RepaintBoundary(key: gridBoundary,
-        child: Scaffold(body: MediaGrid(items: rows, favorite: (_) {}, saved: const {}))))));
-    await until(() => gridBoundary.currentContext != null &&
-        elements(gridBoundary.currentContext! as Element).whereType<StatefulElement>()
-        .any((element) => element.state is ScrollableState), 'Real masonry scrollable');
-    final scroll = elements(gridBoundary.currentContext! as Element).whereType<StatefulElement>()
-        .map((element) => element.state).whereType<ScrollableState>().first.position;
-    await until(() => scroll.hasContentDimensions && scroll.maxScrollExtent > 0, 'Grid dimensions');
-    await until(() => elements(gridBoundary.currentContext! as Element)
-        .any((element) => element.widget is RawImage && (element.widget as RawImage).image != null),
-        'Actual recorded GIF decode');
+    require(
+      rows.length == 600,
+      'Production metadata window must remain bounded',
+    );
+    runApp(
+      ProviderScope(
+        overrides: [engineProvider.overrideWithValue(engine)],
+        child: MaterialApp(
+          home: RepaintBoundary(
+            key: gridBoundary,
+            child: Scaffold(
+              body: MediaGrid(items: rows, favorite: (_) {}, saved: const {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await until(
+      () =>
+          gridBoundary.currentContext != null &&
+          elements(gridBoundary.currentContext! as Element)
+              .whereType<StatefulElement>()
+              .any((element) => element.state is ScrollableState),
+      'Real masonry scrollable',
+    );
+    final scroll = elements(gridBoundary.currentContext! as Element)
+        .whereType<StatefulElement>()
+        .map((element) => element.state)
+        .whereType<ScrollableState>()
+        .first
+        .position;
+    await until(
+      () => scroll.hasContentDimensions && scroll.maxScrollExtent > 0,
+      'Grid dimensions',
+    );
+    await until(
+      () => elements(gridBoundary.currentContext! as Element).any(
+        (element) =>
+            element.widget is RawImage &&
+            (element.widget as RawImage).image != null,
+      ),
+      'Actual recorded GIF decode',
+    );
     final timings = <int>[];
     var totalTimings = 0;
     void recordTimings(List<ui.FrameTiming> batch) {
@@ -200,6 +331,7 @@ Future<void> main(List<String> arguments) async {
         if (timings.length < 8192) timings.add(timing.totalSpan.inMicroseconds);
       }
     }
+
     WidgetsBinding.instance.addTimingsCallback(recordTimings);
     final samples = <Json>[];
     var peakVisible = 0;
@@ -207,34 +339,60 @@ Future<void> main(List<String> arguments) async {
     for (var tick = 0; tick < 360; tick++) {
       final fraction = (tick % 40) / 39;
       final direction = (tick ~/ 40).isEven ? fraction : 1 - fraction;
-      await scroll.animateTo(scroll.maxScrollExtent * direction,
-          duration: const Duration(milliseconds: 150), curve: Curves.linear);
+      await scroll.animateTo(
+        scroll.maxScrollExtent * direction,
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.linear,
+      );
       await Future<void>.delayed(const Duration(milliseconds: 350));
       final mounted = elements(gridBoundary.currentContext! as Element)
-          .where((element) => element.widget is NativeMediaImage).length;
+          .where((element) => element.widget is NativeMediaImage)
+          .length;
       peakVisible = math.max(peakVisible, mounted);
-      require(mounted <= 64, 'Masonry retained excessive offscreen media widgets');
+      require(
+        mounted <= 64,
+        'Masonry retained excessive offscreen media widgets',
+      );
       if (tick % 20 == 0 || tick == 359) {
-        samples.add({'tick': tick, 'elapsed_ms': watch.elapsedMilliseconds,
-          'rss_bytes': ProcessInfo.currentRss, 'mounted_media': mounted,
-          'fetched_previews': engine.fetched, 'cancelled_previews': engine.cancelled});
+        samples.add({
+          'tick': tick,
+          'elapsed_ms': watch.elapsedMilliseconds,
+          'rss_bytes': ProcessInfo.currentRss,
+          'mounted_media': mounted,
+          'fetched_previews': engine.fetched,
+          'cancelled_previews': engine.cancelled,
+        });
       }
       if (tick == 20) await capture(gridBoundary, root, 'browsing-warm');
     }
     WidgetsBinding.instance.removeTimingsCallback(recordTimings);
-    require(watch.elapsedMilliseconds >= 170000, 'Sustained browsing duration too short');
-    require(engine.fetched > 100 && engine.cancelled > 50, 'Viewport lifecycle not exercised');
-    require(samples.last['rss_bytes'] - samples[2]['rss_bytes'] < 128 * 1024 * 1024,
-        'Post-warm RSS growth exceeded128MiB');
+    require(
+      watch.elapsedMilliseconds >= 170000,
+      'Sustained browsing duration too short',
+    );
+    require(
+      engine.fetched > 100 && engine.cancelled > 50,
+      'Viewport lifecycle not exercised',
+    );
+    require(
+      samples.last['rss_bytes'] - samples[2]['rss_bytes'] < 128 * 1024 * 1024,
+      'Post-warm RSS growth exceeded128MiB',
+    );
     require(timings.isNotEmpty, 'No renderer frame timing samples');
     timings.sort();
-    report.addAll({'scroll_steps': 360, 'browsing_ms': watch.elapsedMilliseconds,
-      'peak_mounted_media': peakVisible, 'rss_samples': samples,
-      'frame_timing_samples': totalTimings, 'retained_frame_samples': timings.length,
+    report.addAll({
+      'scroll_steps': 360,
+      'browsing_ms': watch.elapsedMilliseconds,
+      'peak_mounted_media': peakVisible,
+      'rss_samples': samples,
+      'frame_timing_samples': totalTimings,
+      'retained_frame_samples': timings.length,
       'frame_total_span_p50_us': timings[timings.length ~/ 2],
       'frame_total_span_p95_us': timings[(timings.length * .95).floor()],
       'frame_timing_definition': 'Flutter FrameTiming.totalSpan, build-start through raster-finish; not GPU usage, display presentation, or physical-device FPS',
-      'metadata_window_records': rows.length, 'fixture_encoded_bytes': bytes.length});
+      'metadata_window_records': rows.length,
+      'fixture_encoded_bytes': bytes.length,
+    });
     await capture(gridBoundary, root, 'browsing-final');
     success = true;
   } catch (error, stack) {
@@ -244,7 +402,8 @@ Future<void> main(List<String> arguments) async {
     stderr.writeln(stack);
   } finally {
     report['success'] = success;
-    await File('${root.path}/report.json').writeAsString(const JsonEncoder.withIndent('  ').convert(report));
+    await File('${root.path}/report.json')
+        .writeAsString(const JsonEncoder.withIndent('  ').convert(report));
     watchdog?.cancel();
   }
   exit(success ? 0 : 1);
