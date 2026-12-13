@@ -124,6 +124,18 @@ Future<void> main(List<String> arguments) async {
       stderr.writeln('Hosted proof watchdog expired');
       exit(2);
     });
+    final cgroup = (await File('/proc/self/cgroup').readAsLines())
+        .singleWhere((line) => line.startsWith('0::'))
+        .substring(3);
+    final memoryMax = int.parse(
+      await File('/sys/fs/cgroup$cgroup/memory.max').readAsString(),
+    );
+    final swapMax = int.parse(
+      await File('/sys/fs/cgroup$cgroup/memory.swap.max').readAsString(),
+    );
+    require(memoryMax == 512 * 1024 * 1024 && swapMax == 0, 'Actual cgroup limits');
+    report['memory_max_bytes'] = memoryMax;
+    report['swap_max_bytes'] = swapMax;
     WidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setPrefix(
       'yasomi_hosted_proof_${DateTime.now().microsecondsSinceEpoch}.',
@@ -389,7 +401,7 @@ Future<void> main(List<String> arguments) async {
       'retained_frame_samples': timings.length,
       'frame_total_span_p50_us': timings[timings.length ~/ 2],
       'frame_total_span_p95_us': timings[(timings.length * .95).floor()],
-      'frame_timing_definition': 'Flutter FrameTiming.totalSpan, build-start through raster-finish; not GPU usage, display presentation, or physical-device FPS',
+      'frame_timing_definition': 'Flutter FrameTiming.totalSpan, vsync-start through raster-finish; not GPU usage, display presentation, or physical-device FPS',
       'metadata_window_records': rows.length,
       'fixture_encoded_bytes': bytes.length,
     });
