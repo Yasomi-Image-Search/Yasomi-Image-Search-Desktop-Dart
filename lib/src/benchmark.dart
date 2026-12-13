@@ -210,7 +210,16 @@ extension _NativeWorkflowBenchmark on _YasomiAppState {
       if (!await downloaded.exists() || await downloaded.length() == 0) {
         throw StateError('Downloaded file missing');
       }
+      if (!await FileSystemEntity.identical(
+        downloaded.parent.path,
+        providerDownloadDirectory(temporary.path, downloadable['provider']),
+      )) {
+        throw StateError(
+          'The completed download did not use its provider folder',
+        );
+      }
       metrics.addAll({
+        'download_provider_directory': true,
         'download_ms': downloadWatch.elapsedMilliseconds,
         'download_bytes': await downloaded.length(),
       });
