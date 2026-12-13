@@ -1,0 +1,65 @@
+name: original-branding
+on:
+  push:
+    paths:
+      - assets/yasomi-mark.svg
+      - assets/yasomi-tray.*
+      - tools/branding.py
+      - .github/workflows/branding.yml
+  pull_request:
+    paths:
+      - assets/yasomi-mark.svg
+      - assets/yasomi-tray.*
+      - tools/branding.py
+      - .github/workflows/branding.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  artwork:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Generate original transparent tray images and run geometry checks
+        run: python tools/branding.py --tray-only
+      - name: Render vector previews on dark and light backgrounds
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin
+          mkdir -p docs/branding-preview
+          rsvg-convert --background-color black -w 128 -h 128 assets/yasomi-tray.svg -o docs/branding-preview/tray-dark.png
+          rsvg-convert --background-color white -w 128 -h 128 assets/yasomi-tray.svg -o docs/branding-preview/tray-light.png
+      - name: Record source and exact artwork hashes
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, pathlib, platform, struct
+          root = pathlib.Path('.')
+          icon = (root / 'assets/yasomi-tray.ico').read_bytes()
+          assert struct.unpack_from('<HHH', icon) == (0, 1, 5)
+          for index, expected in enumerate((16, 24, 32, 48, 64)):
+              width, height, _, _, planes, bits, size, offset = struct.unpack_from('<BBBBHHII', icon, 6 + 16 * index)
+              image = icon[offset:offset + size]
+              assert (width, height, planes, bits) == (expected, expected, 1, 32)
+              assert len(image) == size and image.startswith(b'\x89PNG\r\n\x1a\n')
+              assert struct.unpack_from('>II', image, 16) == (expected, expected)
+          files = ['tools/branding.py', 'assets/yasomi-tray.svg', 'assets/yasomi-tray.png', 'assets/yasomi-tray.ico']
+          report = {'source_commit': os.environ['GITHUB_SHA'], 'run': os.environ['GITHUB_RUN_ID'], 'python': platform.python_version(),
+                    'files': {name: {'bytes': (root/name).stat().st_size, 'sha256': hashlib.sha256((root/name).read_bytes()).hexdigest()} for name in files},
+                    'scope': 'original artwork and reproducibility; previews are not application screenshots or tray-service execution'}
+          (root/'docs/branding-provenance.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+          PY
+          git add -N assets/yasomi-tray.png assets/yasomi-tray.ico
+          git diff --binary -- assets/yasomi-tray.png assets/yasomi-tray.ico > docs/tray-branding.patch
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: original-tray-artwork
+          path: |
+            assets/yasomi-tray.png
+            assets/yasomi-tray.ico
+            docs/tray-branding.patch
+            docs/branding-provenance.json
+            docs/branding-preview/*.png
+          if-no-files-found: error
+      - name: Require committed generated artwork to match its source
+        run: git diff --exit-code -- assets/yasomi-tray.png assets/yasomi-tray.ico
