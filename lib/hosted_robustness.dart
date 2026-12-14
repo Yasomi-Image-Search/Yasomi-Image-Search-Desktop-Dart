@@ -259,12 +259,17 @@ Future<void> main(List<String> arguments) async {
     final retry = elements(app.currentContext! as Element)
         .map((element) => element.widget)
         .whereType<TextButton>()
-        .singleWhere((button) => button.child is Text && (button.child as Text).data == 'Retry');
+        .singleWhere(
+          (button) =>
+              button.child is Text && (button.child as Text).data == 'Retry',
+        );
     require(retry.onPressed != null, 'Rendered offline Retry must be enabled');
     final generation = search.generation as int;
     retry.onPressed!();
-    await until(() => search.generation > generation && search.loading == false,
-        'Rendered offline Retry controller completion');
+    await until(
+      () => search.generation > generation && search.loading == false,
+      'Rendered offline Retry controller completion',
+    );
     report['offline_rendered_retry_enabled'] = true;
     require(
       search.loading == false &&
@@ -289,7 +294,8 @@ Future<void> main(List<String> arguments) async {
     final avatar = File(avatarPath!);
     require(await avatar.length() <= 2 * 1024 * 1024, 'Avatar fixture budget');
     report['injected_account_presentation'] = await accountScreenshots(
-      root, await avatar.readAsBytes(),
+      root,
+      await avatar.readAsBytes(),
     );
     final engine = FixtureMediaEngine(bytes);
     final gridBoundary = GlobalKey();
@@ -456,8 +462,11 @@ class FixtureVault extends CredentialStore {
     values[key] = value;
     writes++;
   }
+
   @override
-  Future<void> delete({required String key}) async { values.remove(key); }
+  Future<void> delete({required String key}) async {
+    values.remove(key);
+  }
 }
 
 class FixtureAccountImages implements AccountImageTransport {
@@ -467,11 +476,20 @@ class FixtureAccountImages implements AccountImageTransport {
   final cancelled = <String>{};
   int fetched = 0;
   @override
-  void register(String job) { active.add(job); }
+  void register(String job) {
+    active.add(job);
+  }
+
   @override
-  void cancel(String job) { cancelled.add(job); }
+  void cancel(String job) {
+    cancelled.add(job);
+  }
+
   @override
-  void discard(String job) { active.remove(job); }
+  void discard(String job) {
+    active.remove(job);
+  }
+
   @override
   Future<Uint8List> bytes(String url, String job) async {
     require(Uri.parse(url).host == 'i.pinimg.com', 'Fixture image allowlist');
@@ -496,36 +514,56 @@ Future<Json> accountScreenshots(Directory root, Uint8List avatar) async {
     vault: vault,
     imageTransport: images,
     pageRequest: ({required session, required kind, board, bookmark}) async {
-      require(session == vault.values['pinterest:${account['id']}'], 'Fixture session isolation');
+      require(
+        session == vault.values['pinterest:${account['id']}'],
+        'Fixture session isolation',
+      );
       calls.add(kind);
       return jsonEncode({
         'session': session,
         'page': {
-          'items': List<Json>.generate(4, (index) => {
-            'id': '${index + 1}',
-            if (kind == 'boards') 'name': 'Fixture board ${index + 1}',
-            if (kind == 'pins') 'title': 'Fixture Pin ${index + 1}',
-            'description': 'Injected read-only fixture; no live Pinterest content.',
-            'media': {'image_cover_url': 'https://i.pinimg.com/fixture-yasomi-$index.png'},
-            'owner': {'username': 'Injected fixture owner'},
-            'privacy': 'PRIVATE',
-          }),
+          'items': List<Json>.generate(
+            4,
+            (index) => {
+              'id': '${index + 1}',
+              if (kind == 'boards') 'name': 'Fixture board ${index + 1}',
+              if (kind == 'pins') 'title': 'Fixture Pin ${index + 1}',
+              'description':
+                  'Injected read-only fixture; no live Pinterest content.',
+              'media': {
+                'image_cover_url':
+                    'https://i.pinimg.com/fixture-yasomi-$index.png',
+              },
+              'owner': {'username': 'Injected fixture owner'},
+              'privacy': 'PRIVATE',
+            },
+          ),
           'bookmark': null,
         },
       });
     },
   );
   final preferences = await SharedPreferences.getInstance();
-  require(await preferences.setStringList('pinterestAccounts', [jsonEncode(account)]),
-      'Fixture public identity');
+  require(
+    await preferences.setStringList('pinterestAccounts', [jsonEncode(account)]),
+    'Fixture public identity',
+  );
   final app = GlobalKey();
   final boundary = GlobalKey();
-  runApp(RepaintBoundary(key: boundary, child: ProviderScope(
-    overrides: [accountBackendProvider.overrideWithValue(backend)],
-    child: YasomiApp(key: app),
-  )));
-  await until(() => app.currentState != null && (app.currentState as dynamic).prefs != null,
-      'Fixture account application ready');
+  runApp(
+    RepaintBoundary(
+      key: boundary,
+      child: ProviderScope(
+        overrides: [accountBackendProvider.overrideWithValue(backend)],
+        child: YasomiApp(key: app),
+      ),
+    ),
+  );
+  await until(
+    () =>
+        app.currentState != null && (app.currentState as dynamic).prefs != null,
+    'Fixture account application ready',
+  );
   await until(
     () => elements(app.currentContext! as Element)
         .whereType<StatefulElement>()
@@ -533,51 +571,104 @@ Future<Json> accountScreenshots(Directory root, Uint8List avatar) async {
     'Fixture account home mounted',
   );
   final dynamic home = stateNamed(app, '_HomeState');
-  unawaited(Navigator.of(home.context as BuildContext).push<void>(
-    MaterialPageRoute<void>(builder: (_) => const AccountManager()),
-  ));
-  await until(() => elements(app.currentContext! as Element).map((e) => e.widget)
-      .whereType<ListTile>().any((tile) => tile.title is Text &&
-          (tile.title as Text).data == account['username']), 'Fixture account manager row');
+  unawaited(
+    Navigator.of(home.context as BuildContext).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const AccountManager()),
+    ),
+  );
+  await until(
+    () => elements(app.currentContext! as Element)
+        .map((e) => e.widget)
+        .whereType<ListTile>()
+        .any(
+          (tile) =>
+              tile.title is Text &&
+              (tile.title as Text).data == account['username'],
+        ),
+    'Fixture account manager row',
+  );
   await capture(boundary, root, 'account-manager-fixture');
-  final accountTile = elements(app.currentContext! as Element).map((e) => e.widget)
-      .whereType<ListTile>().singleWhere((tile) => tile.title is Text &&
-          (tile.title as Text).data == account['username']);
+  final accountTile = elements(app.currentContext! as Element)
+      .map((e) => e.widget)
+      .whereType<ListTile>()
+      .singleWhere(
+        (tile) =>
+            tile.title is Text &&
+            (tile.title as Text).data == account['username'],
+      );
   require(accountTile.onTap != null, 'Account row navigation');
   accountTile.onTap!();
-  await until(() => elements(app.currentContext! as Element).whereType<StatefulElement>()
-      .any((element) => element.state.runtimeType.toString() == '_AccountContentState'),
-      'Production account content controller');
+  await until(
+    () => elements(app.currentContext! as Element)
+        .whereType<StatefulElement>()
+        .any(
+          (element) =>
+              element.state.runtimeType.toString() == '_AccountContentState',
+        ),
+    'Production account content controller',
+  );
   final dynamic content = stateNamed(app, '_AccountContentState');
-  await until(() => content.loading == false && content.items.length == 4,
-      'Injected native backend board projection');
-  await until(() => elements(content.context as Element).map((e) => e.widget)
-      .whereType<RawImage>().where((image) => image.image != null).length >= 2,
-      'Actual avatar and board image decode');
+  await until(
+    () => content.loading == false && content.items.length == 4,
+    'Injected native backend board projection',
+  );
+  await until(
+    () =>
+        elements(content.context as Element)
+            .map((e) => e.widget)
+            .whereType<RawImage>()
+            .where((image) => image.image != null)
+            .length >=
+        2,
+    'Actual avatar and board image decode',
+  );
   await capture(boundary, root, 'account-boards-fixture');
-  final pins = elements(content.context as Element).map((e) => e.widget)
-      .whereType<ChoiceChip>().singleWhere((chip) => chip.label is Text &&
-          (chip.label as Text).data == 'Saved Pins');
+  final pins = elements(content.context as Element)
+      .map((e) => e.widget)
+      .whereType<ChoiceChip>()
+      .singleWhere(
+        (chip) =>
+            chip.label is Text && (chip.label as Text).data == 'Saved Pins',
+      );
   pins.onSelected!(true);
-  await until(() => calls.contains('pins') && content.loading == false &&
-      content.items.length == 4, 'Saved Pins rendered selection');
+  await until(
+    () =>
+        calls.contains('pins') &&
+        content.loading == false &&
+        content.items.length == 4,
+    'Saved Pins rendered selection',
+  );
   await capture(boundary, root, 'account-pins-fixture');
-  final field = elements(content.context as Element).map((e) => e.widget)
-      .whereType<TextField>().single;
+  final field = elements(content.context as Element)
+      .map((e) => e.widget)
+      .whereType<TextField>()
+      .single;
   field.controller!.text = 'Fixture Pin 2';
   field.onChanged!('Fixture Pin 2');
   await WidgetsBinding.instance.endOfFrame;
-  final visible = elements(content.context as Element).map((e) => e.widget)
-      .whereType<Text>().map((text) => text.data).toList();
-  require(visible.contains('Fixture Pin 2') && !visible.contains('Fixture Pin 1'),
-      'Private loaded-content filter');
+  final visible = elements(content.context as Element)
+      .map((e) => e.widget)
+      .whereType<Text>()
+      .map((text) => text.data)
+      .toList();
+  require(
+    visible.contains('Fixture Pin 2') && !visible.contains('Fixture Pin 1'),
+    'Private loaded-content filter',
+  );
   await capture(boundary, root, 'account-filter-fixture');
-  require(vault.writes >= 2 && images.fetched >= 2, 'Production private transport exercised');
+  require(
+    vault.writes >= 2 && images.fetched >= 2,
+    'Production private transport exercised',
+  );
   return {
-    'fixture_only': true, 'approved_live_oauth': false,
+    'fixture_only': true,
+    'approved_live_oauth': false,
     'backend': 'NativeAccountBackend with injected vault/page/image transports',
-    'boards': 4, 'pins': 4, 'local_filter': true,
-    'image_fetches': images.fetched, 'session_replacements': vault.writes,
+    'boards': 4,
+    'pins': 4,
+    'local_filter': true,
+    'image_fetches': images.fetched,
+    'session_replacements': vault.writes,
     'avatar_asset': 'original assets/yasomi-mark.png',
   };
 }
