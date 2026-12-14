@@ -78,12 +78,12 @@ jobs:
                 XDG_CONFIG_HOME="$3/yasomi-proof-$4/config" \
                 XDG_DATA_HOME="$3/yasomi-proof-$4/data" \
                 XDG_CACHE_HOME="$3/yasomi-proof-$4/cache" \
-                YASOMI_PROOF_OUTPUT="$5" YASOMI_PROOF_FIXTURE="$6" \
+                YASOMI_PROOF_OUTPUT="$5" YASOMI_PROOF_FIXTURE="$6" YASOMI_ACCOUNT_IMAGE="$8" \
                 LIBGL_ALWAYS_SOFTWARE=1 \
                 xvfb-run -a dbus-run-session -- "$7" --hosted-proof
             ' bash "$(id -un)" "$GITHUB_SHA" "$RUNNER_TEMP" "$GITHUB_RUN_ID" \
               "$PWD/docs/robustness/result" "$PWD/test/fixtures/two-frame.gif" \
-              "$PWD/build/linux/x64/release/bundle/yasomi_desktop"
+              "$PWD/build/linux/x64/release/bundle/yasomi_desktop" "$PWD/assets/yasomi-mark.png"
       - name: Require successful exact-source evidence
         working-directory: client
         env:
@@ -96,10 +96,12 @@ jobs:
           r = json.loads((root / 'report.json').read_text())
           assert r['success'] is True and r['source_sha'] == os.environ['EXPECTED_SHA']
           assert r['corrupt_metadata_preserved'] and r['native_storage_recovered']
-          assert r['offline_native_controller_retry_page'] == 1
+          assert r['offline_native_controller_retry_page'] == 1 and r['offline_rendered_retry_enabled']
           assert r['browsing_ms'] >= 170000 and r['scroll_steps'] == 360
+          assert r['injected_account_presentation']['fixture_only'] is True
+          assert r['injected_account_presentation']['local_filter'] is True
           assert r['peak_mounted_media'] <= 64 and r['frame_timing_samples'] > 0
-          for name in ('corrupt-storage', 'recovered-home', 'offline-retry', 'browsing-warm', 'browsing-final'):
+          for name in ('corrupt-storage', 'recovered-home', 'offline-retry', 'browsing-warm', 'browsing-final', 'account-manager-fixture', 'account-boards-fixture', 'account-pins-fixture', 'account-filter-fixture'):
               p = root / (name + '.png')
               assert p.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n'
           PY
