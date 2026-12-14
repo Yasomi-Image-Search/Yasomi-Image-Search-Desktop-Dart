@@ -1,0 +1,15 @@
+# Hosted Flutter release robustness proof
+
+This is an isolated QA entrypoint, not the normal application executable. Its workflow builds the real Linux Flutter release with `flutter build linux --release --target lib/hosted_robustness.dart`. Normal client builds continue to use `lib/main.dart`.
+
+The proof refuses ordinary desktop execution: it requires hosted Actions, Linux, an explicit flag, isolated runner XDG directories, a fresh output directory and actual cgroup v2 limits of 512 MiB with no swap. The workflow launches the app and its Xvfb/D-Bus helpers inside that scope and a network namespace containing only loopback. Compilation and the Flutter SDK run outside the memory/network scope. No emulator, build or application is run on the owner's PC.
+
+The entrypoint exercises these separate boundaries:
+
+- Native SharedPreferences writes a valid favorite and malformed collection metadata under a unique prefix. The production YasomiApp must reject the malformed metadata, preserve the original stored values and privacy choice, and recover the favorite after repair of that owned fixture. This is malformed application metadata in a valid preference store, not a claim about arbitrary torn JSON files or crash-atomic multikey writes.
+- The production Home/Search controllers use NativeEngine against the real Openverse adapter in the offline namespace. Both initial search and retry must expose the failed page1, complete without freezing and retain private-history behavior. This is an offline failure test, not a live API success or physical click simulation.
+- The real MediaGrid, resultWindow and BoundedMedia decoder browse a moving 600-record metadata window after 2,000 fixture records. Media transport supplies the recorded `test/fixtures/two-frame.gif`; these are synthetic previews, not provider data. Three minutes of repeated actual scroll-position animation record mounted media widgets, fetched/cancelled previews and sampled process RSS. It must decode the fixture, dispose offscreen media, retain at most64 mounted preview widgets and keep post-warm sampled RSS growth below128 MiB. The cgroup separately enforces the total512 MiB scope.
+
+Actual rendered PNGs and a source-bound JSON report are uploaded even on failure. FrameTiming.totalSpan measures [vsync start through raster finish](https://api.flutter.dev/flutter/dart-ui/FrameTiming/totalSpan.html). It does not measure GPU usage, display presentation or physical-device FPS. RSS samples are observations without a forced garbage collection. Software Mesa on a hosted virtual display is not a physical GPU/low-end-device benchmark.
+
+The workflow requires its report and every expected PNG before succeeding. Initial qualification is pending; a workflow definition or built executable alone does not prove runtime success. After feature integration, rerun against the exact final source before claiming current-client robustness.

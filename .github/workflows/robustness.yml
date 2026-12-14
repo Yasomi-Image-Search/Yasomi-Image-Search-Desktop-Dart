@@ -1,0 +1,113 @@
+name: hosted-release-robustness
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - lib/hosted_robustness.dart
+      - .github/workflows/robustness.yml
+permissions:
+  contents: read
+concurrency:
+  group: robustness-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  secrets:
+    uses: Yasomi-Image-Search/.github/.github/workflows/secret-scan.yml@e0891e02d50bc1dbdd488406a68cd2749e928a5b
+  linux-release:
+    needs: secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: client
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: flutter/flutter
+          ref: ab2912035e160d9cad6306df307576da6128ebdb
+          path: flutter-sdk
+          sparse-checkout: |
+            bin
+            packages
+            dev
+      - name: Pinned hosted toolchains
+        run: |
+          git -C flutter-sdk fetch --depth=1 origin refs/tags/3.50.0:refs/tags/3.50.0
+          git -C flutter-sdk describe --exact-match --tags HEAD
+          echo "$GITHUB_WORKSPACE/flutter-sdk/bin" >> "$GITHUB_PATH"
+          rustup toolchain install 1.99.1 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libdbus-1-dev xvfb dbus-x11
+      - name: Resolve locked dependencies and host formatting patch
+        working-directory: client
+        run: |
+          flutter pub get --enforce-lockfile
+          dart format lib/hosted_robustness.dart
+          mkdir -p docs/robustness
+          git diff --binary -- lib/hosted_robustness.dart > docs/robustness/format.patch
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: robustness-format-patch
+          path: client/docs/robustness/format.patch
+      - name: Require clean hosted formatting and analysis
+        working-directory: client
+        run: |
+          git diff --exit-code -- lib/hosted_robustness.dart
+          flutter analyze
+      - name: Build isolated release proof entrypoint
+        working-directory: client
+        run: flutter build linux --release --target lib/hosted_robustness.dart
+      - name: Offline namespace and 512 MiB release scope without swap
+        working-directory: client
+        shell: bash
+        run: |
+          set -euo pipefail
+          unit="yasomi-proof-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          sudo systemd-run --unit="$unit" --wait --pipe --collect \
+            -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=420 \
+            /usr/bin/unshare --net -- /bin/bash -c '
+              set -euo pipefail
+              ip link set lo up
+              test "$(ip -o link show | wc -l)" -eq 1
+              exec runuser -u "$1" -- /usr/bin/env \
+                GITHUB_ACTIONS=true GITHUB_SHA="$2" RUNNER_TEMP="$3" \
+                XDG_CONFIG_HOME="$3/yasomi-proof-$4/config" \
+                XDG_DATA_HOME="$3/yasomi-proof-$4/data" \
+                XDG_CACHE_HOME="$3/yasomi-proof-$4/cache" \
+                YASOMI_PROOF_OUTPUT="$5" YASOMI_PROOF_FIXTURE="$6" YASOMI_ACCOUNT_IMAGE="$8" \
+                LIBGL_ALWAYS_SOFTWARE=1 \
+                xvfb-run -a dbus-run-session -- "$7" --hosted-proof
+            ' bash "$(id -un)" "$GITHUB_SHA" "$RUNNER_TEMP" "$GITHUB_RUN_ID" \
+              "$PWD/docs/robustness/result" "$PWD/test/fixtures/two-frame.gif" \
+              "$PWD/build/linux/x64/release/bundle/yasomi_desktop" "$PWD/assets/yasomi-mark.png"
+      - name: Require successful exact-source evidence
+        working-directory: client
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path('docs/robustness/result')
+          r = json.loads((root / 'report.json').read_text())
+          assert r['success'] is True and r['source_sha'] == os.environ['EXPECTED_SHA']
+          assert r['corrupt_metadata_preserved'] and r['native_storage_recovered']
+          assert r['offline_native_controller_retry_page'] == 1 and r['offline_rendered_retry_enabled']
+          assert r['browsing_ms'] >= 170000 and r['scroll_steps'] == 360
+          assert r['injected_account_presentation']['fixture_only'] is True
+          assert r['injected_account_presentation']['local_filter'] is True
+          assert r['peak_mounted_media'] <= 64 and r['frame_timing_samples'] > 0
+          for name in ('corrupt-storage', 'recovered-home', 'offline-retry', 'browsing-warm', 'browsing-final', 'account-manager-fixture', 'account-boards-fixture', 'account-pins-fixture', 'account-filter-fixture'):
+              p = root / (name + '.png')
+              assert p.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n'
+          PY
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: hosted-release-robustness-linux
+          path: client/docs/robustness/
+          if-no-files-found: warn
