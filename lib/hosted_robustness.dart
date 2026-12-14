@@ -526,6 +526,12 @@ Future<Json> accountScreenshots(Directory root, Uint8List avatar) async {
   )));
   await until(() => app.currentState != null && (app.currentState as dynamic).prefs != null,
       'Fixture account application ready');
+  await until(
+    () => elements(app.currentContext! as Element)
+        .whereType<StatefulElement>()
+        .any((element) => element.state.runtimeType.toString() == '_HomeState'),
+    'Fixture account home mounted',
+  );
   final dynamic home = stateNamed(app, '_HomeState');
   unawaited(Navigator.of(home.context as BuildContext).push<void>(
     MaterialPageRoute<void>(builder: (_) => const AccountManager()),
