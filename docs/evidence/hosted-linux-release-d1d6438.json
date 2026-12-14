@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "scope": "Linux release; native preferences and offline search; synthetic GIF transport and real grid/codec",
+  "source_sha": "d1d6438862e6919c9ed7943f34b6410805e8925f",
+  "renderer_requested": "software Mesa",
+  "gpu_usage": null,
+  "gpu_usage_reason": "Not measured on hosted virtual display",
+  "memory_max_bytes": 536870912,
+  "swap_max_bytes": 0,
+  "corrupt_metadata_preserved": true,
+  "native_storage_recovered": true,
+  "offline_rendered_retry_enabled": true,
+  "offline_native_controller_retry_page": 1,
+  "injected_account_presentation": {
+    "fixture_only": true,
+    "approved_live_oauth": false,
+    "backend": "NativeAccountBackend with injected vault/page/image transports",
+    "boards": 4,
+    "pins": 4,
+    "local_filter": true,
+    "image_fetches": 7,
+    "session_replacements": 2,
+    "avatar_asset": "original assets/yasomi-mark.png"
+  },
+  "scroll_steps": 360,
+  "browsing_ms": 204158,
+  "peak_mounted_media": 24,
+  "rss_samples": [
+    {
+      "tick": 0,
+      "elapsed_ms": 352,
+      "rss_bytes": 434253824,
+      "mounted_media": 16,
+      "fetched_previews": 16,
+      "cancelled_previews": 0
+    },
+    {
+      "tick": 20,
+      "elapsed_ms": 11805,
+      "rss_bytes": 437354496,
+      "mounted_media": 24,
+      "fetched_previews": 672,
+      "cancelled_previews": 648
+    },
+    {
+      "tick": 40,
+      "elapsed_ms": 23635,
+      "rss_bytes": 427323392,
+      "mounted_media": 16,
+      "fetched_previews": 1000,
+      "cancelled_previews": 984
+    },
+    {
+      "tick": 60,
+      "elapsed_ms": 34829,
+      "rss_bytes": 431202304,
+      "mounted_media": 24,
+      "fetched_previews": 1324,
+      "cancelled_previews": 1300
+    },
+    {
+      "tick": 80,
+      "elapsed_ms": 45963,
+      "rss_bytes": 433102848,
+      "mounted_media": 16,
+      "fetched_previews": 1608,
+      "cancelled_previews": 1592
+    },
+    {
+      "tick": 100,
+      "elapsed_ms": 57447,
+      "rss_bytes": 429486080,
+      "mounted_media": 24,
+      "fetched_previews": 1984,
+      "cancelled_previews": 1960
+    },
+    {
+      "tick": 120,
+      "elapsed_ms": 68760,
+      "rss_bytes": 430006272,
+      "mounted_media": 16,
+      "fetched_previews": 2352,
+      "cancelled_previews": 2336
+    },
+    {
+      "tick": 140,
+      "elapsed_ms": 80246,
+      "rss_bytes": 433766400,
+      "mounted_media": 24,
+      "fetched_previews": 2672,
+      "cancelled_previews": 2648
+    },
+    {
+      "tick": 160,
+      "elapsed_ms": 91354,
+      "rss_bytes": 429453312,
+      "mounted_media": 16,
+      "fetched_previews": 2956,
+      "cancelled_previews": 2940
+    },
+    {
+      "tick": 180,
+      "elapsed_ms": 102965,
+      "rss_bytes": 434753536,
+      "mounted_media": 24,
+      "fetched_previews": 3356,
+      "cancelled_previews": 3332
+    },
+    {
+      "tick": 200,
+      "elapsed_ms": 114250,
+      "rss_bytes": 429010944,
+      "mounted_media": 16,
+      "fetched_previews": 3644,
+      "cancelled_previews": 3628
+    },
+    {
+      "tick": 220,
+      "elapsed_ms": 125664,
+      "rss_bytes": 429801472,
+      "mounted_media": 24,
+      "fetched_previews": 3968,
+      "cancelled_previews": 3944
+    },
+    {
+      "tick": 240,
+      "elapsed_ms": 136647,
+      "rss_bytes": 430092288,
+      "mounted_media": 16,
+      "fetched_previews": 4252,
+      "cancelled_previews": 4236
+    },
+    {
+      "tick": 260,
+      "elapsed_ms": 147976,
+      "rss_bytes": 433623040,
+      "mounted_media": 24,
+      "fetched_previews": 4628,
+      "cancelled_previews": 4604
+    },
+    {
+      "tick": 280,
+      "elapsed_ms": 159381,
+      "rss_bytes": 432234496,
+      "mounted_media": 16,
+      "fetched_previews": 5188,
+      "cancelled_previews": 5172
+    },
+    {
+      "tick": 300,
+      "elapsed_ms": 170746,
+      "rss_bytes": 430493696,
+      "mounted_media": 24,
+      "fetched_previews": 5512,
+      "cancelled_previews": 5488
+    },
+    {
+      "tick": 320,
+      "elapsed_ms": 181748,
+      "rss_bytes": 433373184,
+      "mounted_media": 16,
+      "fetched_previews": 5796,
+      "cancelled_previews": 5780
+    },
+    {
+      "tick": 340,
+      "elapsed_ms": 193173,
+      "rss_bytes": 437743616,
+      "mounted_media": 24,
+      "fetched_previews": 6444,
+      "cancelled_previews": 6420
+    },
+    {
+      "tick": 359,
+      "elapsed_ms": 204157,
+      "rss_bytes": 433950720,
+      "mounted_media": 16,
+      "fetched_previews": 6804,
+      "cancelled_previews": 6788
+    }
+  ],
+  "frame_timing_samples": 2841,
+  "retained_frame_samples": 2841,
+  "frame_total_span_p50_us": 95393,
+  "frame_total_span_p95_us": 112093,
+  "frame_timing_definition": "Flutter FrameTiming.totalSpan, vsync-start through raster-finish; not GPU usage, display presentation, or physical-device FPS",
+  "metadata_window_records": 600,
+  "fixture_encoded_bytes": 64,
+  "success": true
+}
