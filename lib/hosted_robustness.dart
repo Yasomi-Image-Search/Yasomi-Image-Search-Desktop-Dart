@@ -475,7 +475,8 @@ Future<void> main(List<String> arguments) async {
     await capture(gridBoundary, root, 'browsing-final');
     runApp(const SizedBox.shrink());
     await until(
-      () => decodeBudget.active == 0 &&
+      () =>
+          decodeBudget.active == 0 &&
           decodeBudget.waiting == 0 &&
           previewPlaybackBudget.active == 0,
       'Unmount must drain real native codec callbacks and preview leases',
