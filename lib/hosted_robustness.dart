@@ -111,8 +111,8 @@ Future<void> main(List<String> arguments) async {
   require(!await root.exists(), 'Proof output must be exclusively created');
   await root.create();
   final report = <String, dynamic>{
-    'schema_version': 2,
-    'workload_id': 'yasomi-flutter-animated-scroll-v2',
+    'schema_version': 3,
+    'workload_id': 'yasomi-flutter-animated-scroll-v3',
     'scope': 'Linux release; native preferences and offline search; synthetic GIF transport and real grid/codec',
     'source_sha': Platform.environment['GITHUB_SHA'],
     'renderer_requested': Platform.environment['LIBGL_ALWAYS_SOFTWARE'] == '1'
@@ -217,8 +217,14 @@ Future<void> main(List<String> arguments) async {
       'Recovery lost valid favorite',
     );
     require(state.privateSearch == true, 'Recovery lost private setting');
+    require(await state.save() == true, 'Repaired storage must accept a save');
+    require(
+      state.persistenceError == null,
+      'Successful save must clear warning',
+    );
     report['corrupt_metadata_preserved'] = true;
     report['native_storage_recovered'] = true;
+    report['recovered_storage_save_acknowledged'] = true;
     await capture(boundary, root, 'recovered-home');
 
     // This workflow runs in a network namespace with only loopback available.
@@ -375,6 +381,37 @@ Future<void> main(List<String> arguments) async {
       () => previewPlaybackBudget.active == 2,
       'Two visible recorded GIF players must start',
     );
+    final visibleColors = <int>{};
+    final frameWatch = Stopwatch()..start();
+    while (visibleColors.length < 2 && frameWatch.elapsedMilliseconds < 2500) {
+      final images = elements(gridBoundary.currentContext! as Element)
+          .map((element) => element.widget)
+          .whereType<RawImage>()
+          .map((widget) => widget.image)
+          .whereType<ui.Image>()
+          .where((image) => image.width == 16 && image.height == 16)
+          .map((image) => image.clone())
+          .toList();
+      try {
+        for (final image in images) {
+          final pixels = await image.toByteData();
+          final rgba = pixels?.getUint32(0);
+          if (rgba != null && (rgba == 0x8b5cf6ff || rgba == 0x14b8a6ff)) {
+            visibleColors.add(rgba);
+          }
+        }
+      } finally {
+        for (final image in images) {
+          image.dispose();
+        }
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 45));
+    }
+    require(
+      visibleColors.length == 2,
+      'Both opaque GIF frame colors must be displayed',
+    );
+    report['opaque_gif_colors_observed'] = visibleColors.length;
     final timings = <int>[];
     var totalTimings = 0;
     void recordTimings(List<ui.FrameTiming> batch) {

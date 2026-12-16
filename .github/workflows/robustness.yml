@@ -66,6 +66,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          gif_fixture="$RUNNER_TEMP/opaque-preview-$GITHUB_RUN_ID.gif"
+          python3 - "$gif_fixture" <<'PY'
+          from pathlib import Path
+          import struct, sys
+
+          # Clear the LZW dictionary after every pixel to keep these tiny
+          # synthetic frames at a fixed three-bit code width.
+          size = struct.pack('<HH', 16, 16)
+          data = b'GIF89a' + size + bytes.fromhex('8000008b5cf614b8a6')
+          data += bytes.fromhex('21ff0b') + b'NETSCAPE2.0' + bytes.fromhex('0301000000')
+          for color in (0, 1):
+              codes = [value for _ in range(256) for value in (4, color)] + [5]
+              packed = sum(value << (3 * i) for i, value in enumerate(codes))
+              pixels = packed.to_bytes((3 * len(codes) + 7) // 8, 'little')
+              data += bytes.fromhex('21f904000c0000002c00000000') + size
+              data += bytes([0, 2, len(pixels)]) + pixels + b'\0'
+          Path(sys.argv[1]).write_bytes(data + b';')
+          PY
           unit="yasomi-proof-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           sudo systemd-run --unit="$unit" --wait --pipe --collect \
             -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=420 \
@@ -82,7 +100,7 @@ jobs:
                 LIBGL_ALWAYS_SOFTWARE=1 \
                 xvfb-run -a dbus-run-session -- "$7" --hosted-proof
             ' bash "$(id -un)" "$GITHUB_SHA" "$RUNNER_TEMP" "$GITHUB_RUN_ID" \
-              "$PWD/docs/robustness/result" "$PWD/test/fixtures/two-frame.gif" \
+              "$PWD/docs/robustness/result" "$gif_fixture" \
               "$PWD/build/linux/x64/release/bundle/yasomi_desktop" "$PWD/assets/yasomi-mark.png"
       - name: Require successful exact-source evidence
         working-directory: client
@@ -96,9 +114,10 @@ jobs:
           r = json.loads((root / 'report.json').read_text())
           assert r['success'] is True and r['source_sha'] == os.environ['EXPECTED_SHA']
           assert r['corrupt_metadata_preserved'] and r['native_storage_recovered']
+          assert r['recovered_storage_save_acknowledged'] is True and r['opaque_gif_colors_observed'] == 2
           assert r['offline_native_controller_retry_page'] == 1 and r['offline_rendered_retry_enabled']
           assert r['browsing_ms'] >= 170000 and r['scroll_steps'] == 360
-          assert r['schema_version'] == 2 and r['workload_id'] == 'yasomi-flutter-animated-scroll-v2'
+          assert r['schema_version'] == 3 and r['workload_id'] == 'yasomi-flutter-animated-scroll-v3'
           assert r['animated_grid_previews'] is True and r['disposed_decode_and_playback_leases'] is True
           assert r['peak_active_decodes'] <= 2 and r['peak_queued_decodes'] <= 8
           assert r['peak_playing_previews'] == 2 and r['playable_scroll_ticks'] >= 180
