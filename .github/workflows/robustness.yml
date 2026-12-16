@@ -98,6 +98,10 @@ jobs:
           assert r['corrupt_metadata_preserved'] and r['native_storage_recovered']
           assert r['offline_native_controller_retry_page'] == 1 and r['offline_rendered_retry_enabled']
           assert r['browsing_ms'] >= 170000 and r['scroll_steps'] == 360
+          assert r['schema_version'] == 2 and r['workload_id'] == 'yasomi-flutter-animated-scroll-v2'
+          assert r['animated_grid_previews'] is True and r['disposed_decode_and_playback_leases'] is True
+          assert r['peak_active_decodes'] <= 2 and r['peak_queued_decodes'] <= 8
+          assert r['peak_playing_previews'] == 2 and r['playable_scroll_ticks'] >= 180
           assert r['injected_account_presentation']['fixture_only'] is True
           assert r['injected_account_presentation']['local_filter'] is True
           assert r['peak_mounted_media'] <= 64 and r['frame_timing_samples'] > 0
