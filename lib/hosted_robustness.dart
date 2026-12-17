@@ -383,27 +383,22 @@ Future<void> main(List<String> arguments) async {
     );
     final visibleColors = <int>{};
     final frameWatch = Stopwatch()..start();
+    final renderedGrid =
+        gridBoundary.currentContext!.findRenderObject()!
+            as RenderRepaintBoundary;
     while (visibleColors.length < 2 && frameWatch.elapsedMilliseconds < 2500) {
-      final images = elements(gridBoundary.currentContext! as Element)
-          .map((element) => element.widget)
-          .whereType<RawImage>()
-          .map((widget) => widget.image)
-          .whereType<ui.Image>()
-          .where((image) => image.width == 16 && image.height == 16)
-          .map((image) => image.clone())
-          .toList();
+      await WidgetsBinding.instance.endOfFrame;
+      final frame = await renderedGrid.toImage(pixelRatio: 0.25);
       try {
-        for (final image in images) {
-          final pixels = await image.toByteData();
-          final rgba = pixels?.getUint32(0);
-          if (rgba != null && (rgba == 0x8b5cf6ff || rgba == 0x14b8a6ff)) {
+        final pixels = (await frame.toByteData())!;
+        for (var offset = 0; offset < pixels.lengthInBytes; offset += 4) {
+          final rgba = pixels.getUint32(offset);
+          if (rgba == 0x8b5cf6ff || rgba == 0x14b8a6ff) {
             visibleColors.add(rgba);
           }
         }
       } finally {
-        for (final image in images) {
-          image.dispose();
-        }
+        frame.dispose();
       }
       await Future<void>.delayed(const Duration(milliseconds: 45));
     }
