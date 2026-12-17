@@ -183,8 +183,9 @@ void main() {
       expect(find.text('Pinterest'), findsNothing);
       await tester.tap(find.textContaining('Show website-only sources'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Pinterest'), 280);
-      await tester.tap(find.text('Pinterest'));
+      final pinterest = find.text('Pinterest').hitTestable();
+      await tester.scrollUntilVisible(pinterest, 180);
+      await tester.tap(pinterest);
       await tester.pumpAndSettle();
       expect(find.text('Open Pinterest website'), findsOneWidget);
       expect(find.byType(EditableText), findsNothing);
