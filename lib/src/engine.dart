@@ -109,7 +109,7 @@ Json? publicLibraryRecord(Json item) {
   final record = <String, dynamic>{
     for (final entry in item.entries)
       if (fields.contains(entry.key)) entry.key: entry.value,
-    'metadata': <String, dynamic>{},
+    'metadata': publicRecordMetadata(item['metadata']),
   };
   final sources = item['_sources'];
   if (sources is List) {
@@ -120,6 +120,61 @@ Json? publicLibraryRecord(Json item) {
         .toList();
   }
   return record;
+}
+
+Json publicRecordMetadata(dynamic value) {
+  if (value is! Map) return {};
+  final kept = <String, dynamic>{};
+  for (final name in [
+    'artwork_date',
+    'creation_date',
+    'publisher_center',
+    'posted_by',
+  ]) {
+    final text = value[name];
+    if (text is String && text.length <= 4096) kept[name] = text;
+  }
+  for (final name in ['license_url', 'artist_source_url', 'poster_url']) {
+    final url = value[name];
+    if (url is String && url.length <= 4096 && publicHttps(url) != null) {
+      kept[name] = url;
+    }
+  }
+  final images = value['additional_images'];
+  if (images is List) {
+    kept['additional_images'] = images
+        .whereType<String>()
+        .where((url) => url.length <= 4096 && publicHttps(url) != null)
+        .take(16)
+        .toList();
+  }
+  return kept;
+}
+
+/// Select card candidates using the engine's canonical filter decision, while
+/// leaving every source record attached for attribution in the viewer.
+List<Json> matchingDisplaySources(Json item, {required bool filtersActive}) {
+  final sources =
+      (item['_sources'] as List?)?.whereType<Json>().toList() ?? [item];
+  final matched = item['_matching_source_keys'];
+  if (matched is List) {
+    final keys = matched.whereType<String>().toSet();
+    return sources
+        .where(
+          (source) => keys.contains('${source['provider']}:${source['id']}'),
+        )
+        .toList();
+  }
+  if (filtersActive) {
+    return sources
+        .where(
+          (source) =>
+              source['provider'] == item['provider'] &&
+              source['id'] == item['id'],
+        )
+        .toList();
+  }
+  return sources;
 }
 
 abstract class Engine {
@@ -145,8 +200,9 @@ abstract class Engine {
     List<Json> results,
     String query,
     String ordering,
-    List<String> providerOrder,
-  ) => Future.error(StateError('Native result presentation unavailable'));
+    List<String> providerOrder, {
+    Json filters = const {},
+  }) => Future.error(StateError('Native result presentation unavailable'));
   Future<void> configureCache(int bytes, int ttlSeconds) async {}
   Future<void> clearCache() async {}
   Future<Json> download(
@@ -246,14 +302,16 @@ class NativeEngine implements Engine {
     List<Json> results,
     String query,
     String ordering,
-    List<String> providerOrder,
-  ) async => (jsonDecode(
+    List<String> providerOrder, {
+    Json filters = const {},
+  }) async => (jsonDecode(
     await native.presentResultsJson(
       request: jsonEncode({
         'results': results,
         'query': query,
         'ordering': ordering,
         'provider_order': providerOrder,
+        'filters': filters,
       }),
     ),
   ) as List).cast<Json>();
