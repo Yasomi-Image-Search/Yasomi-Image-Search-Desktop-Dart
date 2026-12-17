@@ -454,16 +454,24 @@ void main() {
   testWidgets('browser-only provider does not pretend to search', (
     tester,
   ) async {
+    final engine = FakeEngine();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [engineProvider.overrideWithValue(FakeEngine())],
+        overrides: [engineProvider.overrideWithValue(engine)],
         child: const YasomiApp(),
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Pinterest'), findsNothing);
+    expect(find.text('Search in Yasomi'), findsWidgets);
+    await tester.tap(find.textContaining('Show website-only sources'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Pinterest'));
     await tester.tap(find.text('Pinterest'));
     await tester.pumpAndSettle();
-    expect(find.text('Open provider'), findsOneWidget);
+    expect(find.text('Open Pinterest website'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(engine.calls, isEmpty);
   });
   testWidgets('performance setting persists', (tester) async {
     await tester.pumpWidget(

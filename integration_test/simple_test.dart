@@ -180,9 +180,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Hybrid Search'), findsOneWidget);
       await capture(screenshot, 'home');
+      expect(find.text('Pinterest'), findsNothing);
+      await tester.tap(find.textContaining('Show website-only sources'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Pinterest'), 280);
       await tester.tap(find.text('Pinterest'));
       await tester.pumpAndSettle();
-      expect(find.text('Open provider'), findsOneWidget);
+      expect(find.text('Open Pinterest website'), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Collections'));
