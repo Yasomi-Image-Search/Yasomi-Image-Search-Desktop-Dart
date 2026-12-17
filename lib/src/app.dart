@@ -1959,6 +1959,9 @@ class _HomeState extends ConsumerState<_Home> {
                 final searchable = sorted
                     .where((p) => p['search'] == true)
                     .toList();
+                final hybrid = providers
+                    .where((p) => p['search'] == true)
+                    .toList();
                 final external = sorted
                     .where((p) => p['search'] != true)
                     .toList();
@@ -2016,9 +2019,9 @@ class _HomeState extends ConsumerState<_Home> {
                                 'Search available providers together',
                               ),
                               trailing: const Icon(Icons.arrow_forward),
-                              onTap: searchable.isEmpty
+                              onTap: hybrid.isEmpty
                                   ? null
-                                  : () => open(searchable, 'Hybrid Search'),
+                                  : () => open(hybrid, 'Hybrid Search'),
                             ),
                           ),
                           if (external.isNotEmpty)

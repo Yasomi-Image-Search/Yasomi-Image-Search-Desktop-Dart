@@ -466,7 +466,7 @@ void main() {
     expect(find.text('Search in Yasomi'), findsWidgets);
     await tester.tap(find.textContaining('Show website-only sources'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Pinterest'));
+    await tester.scrollUntilVisible(find.text('Pinterest'), 180);
     await tester.tap(find.text('Pinterest'));
     await tester.pumpAndSettle();
     expect(find.text('Open Pinterest website'), findsOneWidget);
