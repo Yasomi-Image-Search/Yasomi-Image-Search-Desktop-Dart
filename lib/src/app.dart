@@ -1945,18 +1945,32 @@ class _HomeState extends ConsumerState<_Home> {
                       final bi = widget.state.providerOrder.indexOf(
                         b['id'] as String,
                       );
-                      final order = (ai < 0 ? 999 : ai).compareTo(bi < 0 ? 999 : bi);
+                      final order = (ai < 0 ? 999 : ai).compareTo(
+                        bi < 0 ? 999 : bi,
+                      );
                       if (order != 0) return order;
                       final featured = (b['id'] == 'openverse' ? 1 : 0)
                           .compareTo(a['id'] == 'openverse' ? 1 : 0);
                       if (featured != 0) return featured;
-                      return (a['name'] as String).compareTo(b['name'] as String);
+                      return (a['name'] as String).compareTo(
+                        b['name'] as String,
+                      );
                     });
-                final searchable = sorted.where((p) => p['search'] == true).toList();
-                final external = sorted.where((p) => p['search'] != true).toList();
-                final displayed = showExternalSources ? [...searchable, ...external] : searchable;
+                final searchable = sorted
+                    .where((p) => p['search'] == true)
+                    .toList();
+                final external = sorted
+                    .where((p) => p['search'] != true)
+                    .toList();
+                final displayed = showExternalSources
+                    ? [...searchable, ...external]
+                    : searchable;
                 final recent = sorted
-                    .where((p) => p['search'] == true && p['id'] == widget.state.lastProvider)
+                    .where(
+                      (p) =>
+                          p['search'] == true &&
+                          p['id'] == widget.state.lastProvider,
+                    )
                     .firstOrNull;
                 return CustomScrollView(
                   slivers: [
@@ -2011,8 +2025,15 @@ class _HomeState extends ConsumerState<_Home> {
                             Align(
                               alignment: Alignment.centerLeft,
                               child: TextButton(
-                                onPressed: () => setState(() => showExternalSources = !showExternalSources),
-                                child: Text(showExternalSources ? 'Hide website-only sources' : 'Show website-only sources (${external.length})'),
+                                onPressed: () => setState(
+                                  () => showExternalSources =
+                                      !showExternalSources,
+                                ),
+                                child: Text(
+                                  showExternalSources
+                                      ? 'Hide website-only sources'
+                                      : 'Show website-only sources (${external.length})',
+                                ),
                               ),
                             ),
                         ],
@@ -2107,7 +2128,9 @@ class _HomeState extends ConsumerState<_Home> {
                                         ),
                                       ),
                                       Text(
-                                        p['search'] == true ? 'Search in Yasomi' : 'Website only · ${p['status']}',
+                                        p['search'] == true
+                                            ? 'Search in Yasomi'
+                                            : 'Website only · ${p['status']}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
@@ -2566,37 +2589,38 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
     appBar: AppBar(title: Text(widget.title)),
     body: Column(
       children: [
-        if (supportsSearch) Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
-            controller: query,
-            onChanged: (_) {
-              generation++;
-              clearPreviewSamples();
-              cancelRequests();
-              setState(() {
-                loading = false;
-                submitted = false;
-                items.clear();
-                rendered.clear();
-                errors.clear();
-                next.clear();
-                failedPages.clear();
-              });
-            },
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => search(),
-            decoration: InputDecoration(
-              hintText: 'Search images…',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: IconButton(
-                tooltip: 'Search',
-                onPressed: () => search(),
-                icon: const Icon(Icons.arrow_forward),
+        if (supportsSearch)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              controller: query,
+              onChanged: (_) {
+                generation++;
+                clearPreviewSamples();
+                cancelRequests();
+                setState(() {
+                  loading = false;
+                  submitted = false;
+                  items.clear();
+                  rendered.clear();
+                  errors.clear();
+                  next.clear();
+                  failedPages.clear();
+                });
+              },
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => search(),
+              decoration: InputDecoration(
+                hintText: 'Search images…',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(
+                  tooltip: 'Search',
+                  onPressed: () => search(),
+                  icon: const Icon(Icons.arrow_forward),
+                ),
               ),
             ),
           ),
-        ),
         if (supportsSearch && suggestions.isNotEmpty)
           SizedBox(
             height: 48,
@@ -2787,14 +2811,21 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
                       var opened = false;
                       if (uri != null) {
                         try {
-                          opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          opened = await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
+                          );
                         } on Exception {
                           opened = false;
                         }
                       }
                       if (!opened && context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Could not open the website in your browser.')),
+                          const SnackBar(
+                            content: Text(
+                              'Could not open the website in your browser.',
+                            ),
+                          ),
                         );
                       }
                     },
