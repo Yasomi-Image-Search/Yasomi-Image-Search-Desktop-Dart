@@ -111,7 +111,8 @@ Future<void> main(List<String> arguments) async {
   require(!await root.exists(), 'Proof output must be exclusively created');
   await root.create();
   final report = <String, dynamic>{
-    'schema_version': 1,
+    'schema_version': 3,
+    'workload_id': 'yasomi-flutter-animated-scroll-v3',
     'scope': 'Linux release; native preferences and offline search; synthetic GIF transport and real grid/codec',
     'source_sha': Platform.environment['GITHUB_SHA'],
     'renderer_requested': Platform.environment['LIBGL_ALWAYS_SOFTWARE'] == '1'
@@ -216,8 +217,14 @@ Future<void> main(List<String> arguments) async {
       'Recovery lost valid favorite',
     );
     require(state.privateSearch == true, 'Recovery lost private setting');
+    require(await state.save() == true, 'Repaired storage must accept a save');
+    require(
+      state.persistenceError == null,
+      'Successful save must clear warning',
+    );
     report['corrupt_metadata_preserved'] = true;
     report['native_storage_recovered'] = true;
+    report['recovered_storage_save_acknowledged'] = true;
     await capture(boundary, root, 'recovered-home');
 
     // This workflow runs in a network namespace with only loopback available.
@@ -333,7 +340,12 @@ Future<void> main(List<String> arguments) async {
           home: RepaintBoundary(
             key: gridBoundary,
             child: Scaffold(
-              body: MediaGrid(items: rows, favorite: (_) {}, saved: const {}),
+              body: MediaGrid(
+                items: rows,
+                favorite: (_) {},
+                saved: const {},
+                animatePreviews: true,
+              ),
             ),
           ),
         ),
@@ -365,6 +377,36 @@ Future<void> main(List<String> arguments) async {
       ),
       'Actual recorded GIF decode',
     );
+    await until(
+      () => previewPlaybackBudget.active == 2,
+      'Two visible recorded GIF players must start',
+    );
+    final visibleColors = <int>{};
+    final frameWatch = Stopwatch()..start();
+    final renderedGrid =
+        gridBoundary.currentContext!.findRenderObject()!
+            as RenderRepaintBoundary;
+    while (visibleColors.length < 2 && frameWatch.elapsedMilliseconds < 2500) {
+      await WidgetsBinding.instance.endOfFrame;
+      final frame = await renderedGrid.toImage(pixelRatio: 0.25);
+      try {
+        final pixels = (await frame.toByteData())!;
+        for (var offset = 0; offset < pixels.lengthInBytes; offset += 4) {
+          final rgba = pixels.getUint32(offset);
+          if (rgba == 0x8b5cf6ff || rgba == 0x14b8a6ff) {
+            visibleColors.add(rgba);
+          }
+        }
+      } finally {
+        frame.dispose();
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 45));
+    }
+    require(
+      visibleColors.length == 2,
+      'Both opaque GIF frame colors must be displayed',
+    );
+    report['opaque_gif_colors_observed'] = visibleColors.length;
     final timings = <int>[];
     var totalTimings = 0;
     void recordTimings(List<ui.FrameTiming> batch) {
@@ -377,6 +419,10 @@ Future<void> main(List<String> arguments) async {
     WidgetsBinding.instance.addTimingsCallback(recordTimings);
     final samples = <Json>[];
     var peakVisible = 0;
+    var peakDecodes = 0;
+    var peakWaiting = 0;
+    var peakPlayers = 0;
+    var playableTicks = 0;
     final watch = Stopwatch()..start();
     for (var tick = 0; tick < 360; tick++) {
       final fraction = (tick % 40) / 39;
@@ -390,6 +436,17 @@ Future<void> main(List<String> arguments) async {
       final mounted = elements(gridBoundary.currentContext! as Element)
           .where((element) => element.widget is NativeMediaImage)
           .length;
+      final activeDecodes = decodeBudget.active;
+      final queuedDecodes = decodeBudget.waiting;
+      final players = previewPlaybackBudget.active;
+      peakDecodes = math.max(peakDecodes, activeDecodes);
+      peakWaiting = math.max(peakWaiting, queuedDecodes);
+      peakPlayers = math.max(peakPlayers, players);
+      if (players > 0) playableTicks++;
+      require(
+        activeDecodes <= 2 && queuedDecodes <= 8 && players <= 2,
+        'Actual scrolling exceeded codec/queue/playback budgets',
+      );
       peakVisible = math.max(peakVisible, mounted);
       require(
         mounted <= 64,
@@ -401,6 +458,9 @@ Future<void> main(List<String> arguments) async {
           'elapsed_ms': watch.elapsedMilliseconds,
           'rss_bytes': ProcessInfo.currentRss,
           'mounted_media': mounted,
+          'active_decodes': activeDecodes,
+          'queued_decodes': queuedDecodes,
+          'playing_previews': players,
           'fetched_previews': engine.fetched,
           'cancelled_previews': engine.cancelled,
         });
@@ -420,12 +480,21 @@ Future<void> main(List<String> arguments) async {
       samples.last['rss_bytes'] - samples[2]['rss_bytes'] < 128 * 1024 * 1024,
       'Post-warm RSS growth exceeded128MiB',
     );
+    require(
+      peakPlayers == 2 && playableTicks >= 180,
+      'GIF playback stalled through most real viewport changes',
+    );
     require(timings.isNotEmpty, 'No renderer frame timing samples');
     timings.sort();
     report.addAll({
       'scroll_steps': 360,
       'browsing_ms': watch.elapsedMilliseconds,
       'peak_mounted_media': peakVisible,
+      'animated_grid_previews': true,
+      'peak_active_decodes': peakDecodes,
+      'peak_queued_decodes': peakWaiting,
+      'peak_playing_previews': peakPlayers,
+      'playable_scroll_ticks': playableTicks,
       'rss_samples': samples,
       'frame_timing_samples': totalTimings,
       'retained_frame_samples': timings.length,
@@ -436,6 +505,15 @@ Future<void> main(List<String> arguments) async {
       'fixture_encoded_bytes': bytes.length,
     });
     await capture(gridBoundary, root, 'browsing-final');
+    runApp(const SizedBox.shrink());
+    await until(
+      () =>
+          decodeBudget.active == 0 &&
+          decodeBudget.waiting == 0 &&
+          previewPlaybackBudget.active == 0,
+      'Unmount must drain real native codec callbacks and preview leases',
+    );
+    report['disposed_decode_and_playback_leases'] = true;
     success = true;
   } catch (error, stack) {
     report['error'] = error.toString();
