@@ -10,6 +10,22 @@ import 'package:yasomi_desktop/src/app.dart';
 import 'package:yasomi_desktop/src/engine.dart';
 import 'package:yasomi_desktop/src/download_locations.dart';
 
+class IndexedSourceEngine extends FakeEngine {
+  @override
+  Future<List<Json>> providers() async => [
+    ...await super.providers(),
+    {
+      'id': 'flickr',
+      'name': 'Flickr (via Openverse)',
+      'category': 'Photography',
+      'status': 'Openly licensed catalog',
+      'search': true,
+      'aggregation': 'indexed_subset',
+      'homepage': 'https://www.flickr.com',
+    },
+  ];
+}
+
 class FakeEngine extends Engine {
   @override
   Future<List<Json>> present(
@@ -472,6 +488,34 @@ void main() {
     expect(find.text('Open Pinterest website'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     expect(engine.calls, isEmpty);
+  });
+  testWidgets('indexed source searches directly and stays out of Hybrid', (
+    tester,
+  ) async {
+    final engine = IndexedSourceEngine();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [engineProvider.overrideWithValue(engine)],
+        child: const YasomiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hybrid Search'));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(FilterChip, 'Flickr (via Openverse)'),
+      findsNothing,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final flickr = find.text('Flickr (via Openverse)').hitTestable();
+    await tester.scrollUntilVisible(flickr, 160);
+    await tester.tap(flickr);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'moon');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(engine.calls, ['flickr:moon:1']);
   });
   testWidgets('performance setting persists', (tester) async {
     await tester.pumpWidget(

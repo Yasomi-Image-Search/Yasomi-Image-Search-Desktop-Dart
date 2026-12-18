@@ -1960,7 +1960,11 @@ class _HomeState extends ConsumerState<_Home> {
                     .where((p) => p['search'] == true)
                     .toList();
                 final hybrid = providers
-                    .where((p) => p['search'] == true)
+                    .where(
+                      (p) =>
+                          p['search'] == true &&
+                          p['aggregation'] != 'indexed_subset',
+                    )
                     .toList();
                 final external = sorted
                     .where((p) => p['search'] != true)

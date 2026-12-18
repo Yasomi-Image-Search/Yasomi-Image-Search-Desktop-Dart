@@ -109,7 +109,13 @@ void main() {
         ),
         isEmpty,
       );
-      expect(providers.where((p) => p['search'] == true).length, 11);
+      expect(providers.where((p) => p['search'] == true).length, 13);
+      expect(
+        providers
+            .where((p) => p['aggregation'] == 'indexed_subset')
+            .map((p) => p['id']),
+        unorderedEquals(['flickr', 'smithsonian']),
+      );
       expect(
         providers.any((p) => p['id'] == 'lemmy' && p['search'] == true),
         isTrue,
