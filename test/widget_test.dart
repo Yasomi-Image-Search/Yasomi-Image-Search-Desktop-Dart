@@ -467,7 +467,9 @@ void main() {
       expect(engine.calls.length, 2);
     },
   );
-  testWidgets('a fresh home submits a public search in the app', (tester) async {
+  testWidgets('a fresh home submits a public search in the app', (
+    tester,
+  ) async {
     final engine = FakeEngine();
     await tester.pumpWidget(
       ProviderScope(
@@ -481,6 +483,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(engine.calls, ['openverse:moon:1']);
     expect(find.text('Openverse'), findsOneWidget);
+  });
+  testWidgets('changing Hybrid sources waits for the next search', (
+    tester,
+  ) async {
+    final engine = FakeEngine();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [engineProvider.overrideWithValue(engine)],
+        child: const YasomiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hybrid Search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'moon');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    final before = List<String>.of(engine.calls);
+    expect(before, isNotEmpty);
+    await tester.tap(find.widgetWithText(FilterChip, 'NASA'));
+    await tester.pumpAndSettle();
+    expect(engine.calls, before);
+    expect(find.text('Submit a search to find images.'), findsOneWidget);
   });
   testWidgets('browser-only provider does not pretend to search', (
     tester,
@@ -497,7 +522,11 @@ void main() {
     expect(find.text('Search in Yasomi'), findsWidgets);
     await tester.tap(find.textContaining('Show website-only sources'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Pinterest'), 180);
+    await tester.scrollUntilVisible(
+      find.text('Pinterest'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Pinterest'));
     await tester.pumpAndSettle();
     expect(find.text('Open Pinterest website'), findsOneWidget);
@@ -524,7 +553,11 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     final flickr = find.text('Flickr (via Openverse)').hitTestable();
-    await tester.scrollUntilVisible(flickr, 160);
+    await tester.scrollUntilVisible(
+      flickr,
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(flickr);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'moon');
@@ -645,7 +678,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('NASA'));
     await tester.pumpAndSettle();
-    expect(find.text('Unrated content enabled'), findsOneWidget);
+    expect(find.text('Unrated and mature results allowed'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'moon');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
