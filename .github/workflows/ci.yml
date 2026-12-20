@@ -88,7 +88,10 @@ jobs:
       - if: runner.os == 'Windows' && (github.event_name == 'workflow_dispatch' || github.ref_name != 'main')
         working-directory: client
         shell: pwsh
-        run: ./tools/benchmark.ps1
+        run: |
+          flutter test integration_test/live_performance_test.dart -d windows --dart-define=YASOMI_LIVE_TESTS=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tools/benchmark.ps1
       - if: runner.os == 'Linux'
         working-directory: client
         run: |
