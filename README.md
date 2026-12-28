@@ -13,6 +13,7 @@ Native Flutter desktop alternative to the lightweight Rust + Slint flagship. The
 - Persisted theme/accent/provider settings, adjustable grid size, preference export/reset and native public thumbnail-cache budget, expiry and clear controls.
 - Native metadata filters for dimensions, orientation/aspect, format/type, creator, reusable licenses and reported publication day. Unknown metadata cannot pass a constrained filter; original source credits remain attached even when an alternate source does not qualify as a card.
 - Optional read-only Pinterest Account Manager with multiple accounts, external-browser authorization, boards/Pins pagination/filtering and token refresh through the separately deployed confidential service. Windows Credential Manager and Linux Secret Service hold secrets; private account content never enters public backups/cache.
+- Accountless Pinterest search. On Windows it shows Pinterest's own page inside the app through WebView2 (`webview_windows`); Linux opens the default browser. Cookies are cleared when the page closes. Safe Search and blocked tags do not apply there.
 
 Read the [shared provider matrix](https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Engine/blob/main/PROVIDERS.md) for real API availability and restrictions. Unknown content ratings are hidden by default. A provider card does not imply a native adapter. Public metadata bookmarks are independent of image download rights.
 
