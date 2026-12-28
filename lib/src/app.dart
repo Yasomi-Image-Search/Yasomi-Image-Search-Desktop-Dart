@@ -2400,7 +2400,6 @@ class _RailItem extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Tooltip(
           message: label,
-          excludeFromSemantics: true,
           child: Material(
             color: selected
                 ? colors.surfaceContainerHighest
