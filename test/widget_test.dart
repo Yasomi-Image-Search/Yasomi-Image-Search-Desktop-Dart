@@ -298,6 +298,10 @@ void main() {
       await tester.tap(find.byTooltip('Favorites'));
       await tester.pumpAndSettle();
       for (var i = 0; i < 3; i++) {
+        // The previous confirmation covers titles at the bottom of the window.
+        tester
+            .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+            .removeCurrentSnackBar();
         await tester.ensureVisible(find.text('Work $i'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Work $i'));
