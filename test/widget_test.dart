@@ -256,6 +256,7 @@ void main() {
       await tester.pumpAndSettle();
       final reset = find.text('Reset preferences');
       await tester.scrollUntilVisible(reset, 300);
+      await tester.pumpAndSettle();
       await tester.tap(reset);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reset'));
@@ -297,6 +298,8 @@ void main() {
       await tester.tap(find.byTooltip('Favorites'));
       await tester.pumpAndSettle();
       for (var i = 0; i < 3; i++) {
+        await tester.ensureVisible(find.text('Work $i'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Work $i'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Download'));
