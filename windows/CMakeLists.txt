@@ -57,6 +57,12 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# webview_windows still passes /await, which current MSVC rejects. It already
+# builds as C++20, where coroutines are standard.
+get_target_property(WEBVIEW_OPTIONS webview_windows_plugin COMPILE_OPTIONS)
+list(REMOVE_ITEM WEBVIEW_OPTIONS "/await")
+set_target_properties(webview_windows_plugin PROPERTIES COMPILE_OPTIONS "${WEBVIEW_OPTIONS}")
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
