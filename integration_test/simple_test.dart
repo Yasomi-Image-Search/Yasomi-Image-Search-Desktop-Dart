@@ -12,6 +12,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:yasomi_desktop/src/engine.dart';
 import 'package:yasomi_desktop/src/library_snapshot.dart';
 import 'package:yasomi_desktop/src/app.dart';
+import 'package:yasomi_desktop/src/website_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -199,6 +200,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Search Pinterest'), findsOneWidget);
       expect(find.byType(EditableText), findsOneWidget);
+      if (await canShowWebsite()) {
+        // A stable public page proves the embedded view without automating Pinterest.
+        final navigator = tester.state<NavigatorState>(
+          find.byType(Navigator).first,
+        );
+        navigator.push(
+          PageRouteBuilder<void>(
+            pageBuilder: (_, _, _) => WebsitePage(
+              title: 'Example',
+              uri: Uri.parse('https://example.com/'),
+            ),
+          ),
+        );
+        final loaded = find.byKey(const Key('website-ready'));
+        for (var i = 0; i < 300 && loaded.evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(loaded, findsOneWidget);
+        expect(find.text('Example · example.com'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        await capture(screenshot, 'website');
+        await tester.tap(find.byTooltip('Close Example'));
+        await tester.pumpAndSettle();
+        expect(find.byType(WebsitePage), findsNothing);
+        expect(find.text('Search Pinterest'), findsOneWidget);
+      }
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Collections'));

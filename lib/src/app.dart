@@ -29,6 +29,7 @@ import 'local_search.dart';
 import 'preference_writer.dart';
 import 'content_reporting.dart';
 import 'ui_motion.dart';
+import 'website_page.dart';
 
 part 'benchmark.dart';
 
@@ -2731,6 +2732,15 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
   Future<void> openWebsite() async {
     final provider = widget.providers.firstOrNull;
     final uri = provider == null ? null : websiteUri(provider, query.text);
+    if (uri != null && searchesOnPinterest && await canShowWebsite()) {
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => WebsitePage(title: widget.title, uri: uri),
+        ),
+      );
+      return;
+    }
     var opened = false;
     if (uri != null) {
       try {
@@ -2995,7 +3005,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Text(
                       searchesOnPinterest
-                          ? "Results open in your browser; no Yasomi account setup is needed. Yasomi's Safe Search and blocked tags do not apply on Pinterest."
+                          ? "${showsWebsitesInApp ? "Results show on Pinterest's own page inside Yasomi" : 'Results open in your browser'}; no Yasomi account setup is needed. Yasomi's Safe Search and blocked tags do not apply on Pinterest."
                           : '${widget.title} search is unavailable in Yasomi.',
                       textAlign: TextAlign.center,
                     ),
@@ -3003,7 +3013,11 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: openWebsite,
-                    icon: const Icon(Icons.open_in_new),
+                    icon: Icon(
+                      searchesOnPinterest && showsWebsitesInApp
+                          ? Icons.search
+                          : Icons.open_in_new,
+                    ),
                     label: Text(
                       searchesOnPinterest
                           ? 'Search Pinterest'
