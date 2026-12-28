@@ -109,7 +109,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Collections'));
+      await tester.tap(find.byTooltip('Collections'));
       await tester.pumpAndSettle();
       final input = find.byWidgetPredicate(
         (widget) =>

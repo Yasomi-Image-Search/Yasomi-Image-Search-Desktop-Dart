@@ -67,7 +67,7 @@ Future<void> showQueueViewer(
   Json item,
 ) async {
   unawaited(
-    Navigator.of(tester.element(find.byType(NavigationBar))).push<void>(
+    Navigator.of(tester.element(find.byTooltip('Settings'))).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => MediaViewer(
           item: item,

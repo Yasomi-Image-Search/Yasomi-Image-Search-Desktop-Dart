@@ -185,7 +185,7 @@ void main() {
         await idnBackupRoot.delete(recursive: true);
       }
       await tester.pumpAndSettle();
-      expect(find.text('Hybrid Search'), findsOneWidget);
+      expect(find.byTooltip('Hybrid Search'), findsOneWidget);
       await capture(screenshot, 'home');
       expect(find.text('Tumblr'), findsNothing);
       await tester.tap(find.textContaining('Show website-only sources'));
@@ -228,10 +228,20 @@ void main() {
       }
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Collections'));
+      await tester.tap(find.byTooltip('Collections'));
       await tester.pumpAndSettle();
       expect(find.text('Your collections'), findsOneWidget);
       await capture(screenshot, 'collections');
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await capture(screenshot, 'settings');
+      expect(state.updatePreferences({'lightTheme': true}), isTrue);
+      await tester.tap(find.byTooltip('Discover'));
+      await tester.pumpAndSettle();
+      await capture(screenshot, 'home-light');
+      await tester.tap(find.byTooltip('Hybrid Search'));
+      await tester.pumpAndSettle();
+      await capture(screenshot, 'hybrid-light');
     },
   );
 }

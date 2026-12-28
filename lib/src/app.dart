@@ -1089,118 +1089,164 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-    navigatorKey: _navigator,
-    title: 'Yasomi Image Search',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
+  static const _corners = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(10)),
+  );
+
+  /// Same colors as the Rust desktop app.
+  ColorScheme get _colors {
+    Color pick(int dark, int light) => Color(lightTheme ? light : dark);
+    return ColorScheme.fromSeed(
+      seedColor: accent,
       brightness: lightTheme ? Brightness.light : Brightness.dark,
-      scaffoldBackgroundColor: lightTheme
-          ? const Color(0xFFF5F2FA)
-          : Colors.black,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: accent,
+    ).copyWith(
+      surface: pick(0xFF000000, 0xFFF5F2FA),
+      surfaceContainerLow: pick(0xFF111114, 0xFFFFFFFF),
+      surfaceContainer: pick(0xFF111114, 0xFFFFFFFF),
+      surfaceContainerHigh: pick(0xFF1C1C21, 0xFFFFFFFF),
+      surfaceContainerHighest: pick(0xFF1C1C21, 0xFFE9E3F0),
+      onSurface: pick(0xFFF5F5F5, 0xFF1A1125),
+      onSurfaceVariant: pick(0xFFA1A1AA, 0xFF51485E),
+      outlineVariant: pick(0xFF2A2A31, 0xFFCFC6DB),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = _colors;
+    return MaterialApp(
+      navigatorKey: _navigator,
+      title: 'Yasomi Image Search',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
         brightness: lightTheme ? Brightness.light : Brightness.dark,
-      ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: lightTheme ? const Color(0xFFF5F2FA) : Colors.black,
-      ),
-      scrollbarTheme: ScrollbarThemeData(
-        thickness: const WidgetStatePropertyAll(7),
-        radius: const Radius.circular(8),
-        thumbColor: WidgetStatePropertyAll(accent.withValues(alpha: 0.72)),
-        trackColor: WidgetStatePropertyAll(accent.withValues(alpha: 0.08)),
-      ),
-      pageTransitionsTheme: PageTransitionsTheme(
-        builders: {
-          ...(const PageTransitionsTheme()).builders,
-          TargetPlatform.windows: const DiscoveryPageTransition(),
-          TargetPlatform.linux: const DiscoveryPageTransition(),
-        },
-      ),
-      cardTheme: CardThemeData(
-        color: Color.alphaBlend(
-          accent.withValues(alpha: performance ? 0 : surfaceTint / 1000),
-          lightTheme ? Colors.white : const Color(0xFF101014),
+        scaffoldBackgroundColor: colors.surface,
+        colorScheme: colors,
+        focusColor: accent.withValues(alpha: 0.3),
+        appBarTheme: AppBarTheme(
+          backgroundColor: colors.surface,
+          scrolledUnderElevation: 0,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFF27232E)),
+        textButtonTheme: const TextButtonThemeData(
+          style: ButtonStyle(shape: WidgetStatePropertyAll(_corners)),
+        ),
+        filledButtonTheme: const FilledButtonThemeData(
+          style: ButtonStyle(shape: WidgetStatePropertyAll(_corners)),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: ButtonStyle(
+            shape: const WidgetStatePropertyAll(_corners),
+            side: const WidgetStatePropertyAll(BorderSide.none),
+            backgroundColor: WidgetStatePropertyAll(
+              colors.surfaceContainerHighest,
+            ),
+          ),
+        ),
+        chipTheme: ChipThemeData(
+          shape: _corners,
+          side: BorderSide.none,
+          backgroundColor: colors.surfaceContainerHighest,
+        ),
+        scrollbarTheme: ScrollbarThemeData(
+          thickness: const WidgetStatePropertyAll(6),
+          radius: const Radius.circular(8),
+          thumbColor: WidgetStatePropertyAll(accent.withValues(alpha: 0.72)),
+          trackColor: WidgetStatePropertyAll(accent.withValues(alpha: 0.08)),
+        ),
+        pageTransitionsTheme: PageTransitionsTheme(
+          builders: {
+            ...(const PageTransitionsTheme()).builders,
+            TargetPlatform.windows: const DiscoveryPageTransition(),
+            TargetPlatform.linux: const DiscoveryPageTransition(),
+          },
+        ),
+        cardTheme: CardThemeData(
+          color: Color.alphaBlend(
+            accent.withValues(alpha: performance ? 0 : surfaceTint / 1000),
+            lightTheme ? Colors.white : const Color(0xFF111114),
+          ),
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: _corners,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: colors.surfaceContainerHighest,
+          border: const UnderlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: UnderlineInputBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(10)),
+            borderSide: BorderSide(color: colors.primary, width: 2),
+          ),
         ),
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: lightTheme
-            ? const Color(0xFFEDE7F5)
-            : const Color(0xFF18141F),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
-      ),
-    ),
-    builder: (context, child) => RepaintBoundary(
-      key: _capture,
-      child: MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          disableAnimations:
-              performance ||
-              reducedMotion ||
-              MediaQuery.of(context).disableAnimations,
-        ),
-        child: Column(
-          children: [
-            if (persistenceError != null)
-              Material(
-                color: Theme.of(context).colorScheme.errorContainer,
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text(persistenceError!)),
-                        TextButton(
-                          onPressed: () => unawaited(save()),
-                          child: const Text('Retry save'),
-                        ),
-                      ],
+      builder: (context, child) => RepaintBoundary(
+        key: _capture,
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations:
+                performance ||
+                reducedMotion ||
+                MediaQuery.of(context).disableAnimations,
+          ),
+          child: Column(
+            children: [
+              if (persistenceError != null)
+                Material(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(persistenceError!)),
+                          TextButton(
+                            onPressed: () => unawaited(save()),
+                            child: const Text('Retry save'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            Expanded(child: child!),
-          ],
+              Expanded(child: child!),
+            ],
+          ),
         ),
       ),
-    ),
-    home: prefs != null
-        ? _Home(state: this)
-        : Scaffold(
-            body: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (storageError == null) const CircularProgressIndicator(),
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(storageError ?? 'Loading local preferences…'),
-                  ),
-                  if (storageError != null)
-                    FilledButton(
-                      onPressed: () {
-                        ref.invalidate(preferencesProvider);
-                        setState(() => storageError = null);
-                        preferenceReady = load();
-                      },
-                      child: const Text('Retry storage'),
+      home: prefs != null
+          ? _Home(state: this)
+          : Scaffold(
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (storageError == null) const CircularProgressIndicator(),
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(storageError ?? 'Loading local preferences…'),
                     ),
-                ],
+                    if (storageError != null)
+                      FilledButton(
+                        onPressed: () {
+                          ref.invalidate(preferencesProvider);
+                          setState(() => storageError = null);
+                          preferenceReady = load();
+                        },
+                        child: const Text('Retry storage'),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-  );
+    );
+  }
 }
 
 class _Home extends ConsumerStatefulWidget {
@@ -1315,784 +1361,887 @@ class _HomeState extends ConsumerState<_Home> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Row(
-        children: [
-          YasomiMark(size: 32),
-          SizedBox(width: 10),
-          Text(
-            'YASOMI',
-            style: TextStyle(letterSpacing: 4, fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
-      actions: [
-        IconButton(
-          tooltip: 'Account manager',
-          icon: Badge(
-            isLabelVisible:
-                ref.watch(connectedAccountsProvider).asData?.value.isNotEmpty ==
-                true,
-            label: Text(
-              '${ref.watch(connectedAccountsProvider).asData?.value.length ?? 0}',
-              semanticsLabel: 'Saved Pinterest account sessions',
-            ),
-            child: const Icon(Icons.account_circle_outlined),
-          ),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => const AccountManager()),
-          ),
-        ),
+    body: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        rail(context),
+        Expanded(child: page(context)),
       ],
     ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: destination,
-      onDestinationSelected: (v) => setState(() => destination = v),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.explore_outlined),
-          label: 'Discover',
+  );
+
+  List<Json> hybridSources(List<Json> providers) => providers
+      .where((p) => p['search'] == true && p['aggregation'] != 'indexed_subset')
+      .toList();
+
+  Widget rail(BuildContext context) {
+    final expanded = MediaQuery.sizeOf(context).width >= 1100;
+    final accounts =
+        ref.watch(connectedAccountsProvider).asData?.value.length ?? 0;
+    final hybrid = hybridSources(
+      ref.watch(providersProvider).asData?.value ?? const [],
+    );
+    Widget item(
+      Widget icon,
+      String label,
+      VoidCallback? onTap, {
+      bool selected = false,
+    }) => Flexible(
+      child: _RailItem(
+        icon: icon,
+        label: label,
+        expanded: expanded,
+        selected: selected,
+        onTap: onTap,
+      ),
+    );
+    Widget view(int value, IconData icon, String label) => item(
+      Icon(icon),
+      label,
+      () => setState(() => destination = value),
+      selected: destination == value,
+    );
+    return TooltipVisibility(
+      visible: !expanded,
+      child: SizedBox(
+        width: expanded ? 200 : 72,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8),
+                          child: YasomiMark(size: 32),
+                        ),
+                        if (expanded)
+                          const Expanded(
+                            child: Text(
+                              'YASOMI',
+                              maxLines: 1,
+                              style: TextStyle(
+                                letterSpacing: 3,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    view(0, Icons.explore_outlined, 'Discover'),
+                    item(
+                      const Icon(Icons.auto_awesome_outlined),
+                      'Hybrid Search',
+                      hybrid.isEmpty
+                          ? null
+                          : () => open(hybrid, 'Hybrid Search'),
+                    ),
+                    view(1, Icons.favorite_border, 'Favorites'),
+                    view(3, Icons.collections_bookmark_outlined, 'Collections'),
+                    view(4, Icons.download_outlined, 'Downloads'),
+                  ],
+                ),
+              ),
+              _RailItem(
+                icon: Badge(
+                  isLabelVisible: accounts > 0,
+                  label: Text(
+                    '$accounts',
+                    semanticsLabel: 'Saved Pinterest account sessions',
+                  ),
+                  child: const Icon(Icons.account_circle_outlined),
+                ),
+                label: 'Account manager',
+                expanded: expanded,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AccountManager(),
+                  ),
+                ),
+              ),
+              _RailItem(
+                icon: const Icon(Icons.tune),
+                label: 'Settings',
+                expanded: expanded,
+                selected: destination == 2,
+                onTap: () => setState(() => destination = 2),
+              ),
+            ],
+          ),
         ),
-        NavigationDestination(
-          icon: Icon(Icons.favorite_border),
-          label: 'Favorites',
-        ),
-        NavigationDestination(icon: Icon(Icons.tune), label: 'Settings'),
-        NavigationDestination(
-          icon: Icon(Icons.collections_bookmark_outlined),
-          label: 'Collections',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.download_outlined),
-          label: 'Downloads',
-        ),
-      ],
+      ),
+    );
+  }
+
+  Widget page(BuildContext context) => switch (destination) {
+    1 => _LibraryItemsPage(
+      state: widget.state,
+      engine: ref.read(engineProvider),
     ),
-    body: switch (destination) {
-      1 => _LibraryItemsPage(
-        state: widget.state,
-        engine: ref.read(engineProvider),
-      ),
-      3 => _CollectionsPage(
-        state: widget.state,
-        engine: ref.read(engineProvider),
-      ),
-      4 => _DownloadsPage(
-        state: widget.state,
-        engine: ref.read(engineProvider),
-      ),
-      2 => ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(
-            'Make space for discovery.',
-            style: Theme.of(context).textTheme.headlineMedium,
+    3 => _CollectionsPage(
+      state: widget.state,
+      engine: ref.read(engineProvider),
+    ),
+    4 => _DownloadsPage(state: widget.state, engine: ref.read(engineProvider)),
+    2 => ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 16),
+        if (widget.state.storageError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(widget.state.storageError!),
           ),
-          const SizedBox(height: 24),
-          if (widget.state.storageError != null)
-            Text(widget.state.storageError!),
-          SwitchListTile(
-            title: const Text('Performance mode'),
-            subtitle: const Text('Reduce decorative animation and transitions'),
-            value: widget.state.performance,
-            onChanged: (v) {
-              widget.state.updatePreferences({'performance': v});
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Reduced motion'),
-            value: widget.state.reducedMotion,
-            onChanged: (v) {
-              widget.state.updatePreferences({'reducedMotion': v});
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Animate visible grid previews'),
-            subtitle: const Text(
-              'At most two visible previews; reduced motion and performance mode pause playback.',
+        _SettingsSection(
+          title: 'Appearance',
+          children: [
+            SwitchListTile(
+              title: const Text('Performance mode'),
+              subtitle: const Text(
+                'Reduce decorative animation and transitions',
+              ),
+              value: widget.state.performance,
+              onChanged: (v) {
+                widget.state.updatePreferences({'performance': v});
+              },
             ),
-            value: widget.state.animatePreviews,
-            onChanged: (v) =>
-                widget.state.updatePreferences({'animatePreviews': v}),
-          ),
-          SwitchListTile(
-            title: const Text('Light theme'),
-            subtitle: const Text('AMOLED black is the default'),
-            value: widget.state.lightTheme,
-            onChanged: (v) {
-              widget.state.updatePreferences({'lightTheme': v});
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Safe-only search'),
-            subtitle: const Text(
-              'Turning this off allows unrated and mature results across sources',
+            SwitchListTile(
+              title: const Text('Reduced motion'),
+              value: widget.state.reducedMotion,
+              onChanged: (v) {
+                widget.state.updatePreferences({'reducedMotion': v});
+              },
             ),
-            value: widget.state.safeOnly,
-            onChanged: (v) {
-              widget.state.updatePreferences({'safeOnly': v});
-            },
-          ),
-          ListTile(
-            title: const Text('Accent color'),
-            subtitle: Text(
-              '#${widget.state.accent.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
+            SwitchListTile(
+              title: const Text('Animate visible grid previews'),
+              subtitle: const Text(
+                'At most two visible previews; reduced motion and performance mode pause playback.',
+              ),
+              value: widget.state.animatePreviews,
+              onChanged: (v) =>
+                  widget.state.updatePreferences({'animatePreviews': v}),
             ),
-            onTap: () async {
-              final color = await widget.state.askText(
-                context,
-                'Accent color (#RRGGBB)',
-                initial:
-                    '#${widget.state.accent.toARGB32().toRadixString(16).substring(2)}',
-                validate: (value) =>
-                    RegExp(r'^#[a-fA-F0-9]{6}$').hasMatch(value)
-                    ? null
-                    : 'Use #RRGGBB, for example #A78BFA.',
-              );
-              if (color != null &&
-                  RegExp(r'^#[a-fA-F0-9]{6}$').hasMatch(color)) {
-                widget.state.updatePreferences({
-                  'accent': int.parse('ff${color.substring(1)}', radix: 16),
-                });
-              }
-            },
-          ),
-          ListTile(
-            title: const Text('Blocked tags'),
-            subtitle: Text(
-              widget.state.blockedTags.isEmpty
-                  ? 'No blocked tags'
-                  : widget.state.blockedTags.join(', '),
+            SwitchListTile(
+              title: const Text('Light theme'),
+              subtitle: const Text('AMOLED black is the default'),
+              value: widget.state.lightTheme,
+              onChanged: (v) {
+                widget.state.updatePreferences({'lightTheme': v});
+              },
             ),
-            onTap: () async {
-              final tags = await widget.state.askText(
-                context,
-                'Blocked tags (comma separated)',
-                initial: widget.state.blockedTags.join(', '),
-              );
-              if (tags != null) {
-                widget.state.updatePreferences({
-                  'blockedTags': tags
-                      .split(',')
-                      .map((s) => s.trim())
-                      .where((s) => s.isNotEmpty)
-                      .take(100)
-                      .toList(),
-                });
-              }
-            },
-          ),
-          ListTile(
-            title: const Text('Surface tint intensity'),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Accent tint on panels; performance mode suppresses it. No background blur.',
-                ),
-                Slider(
-                  min: 0,
-                  max: 100,
-                  divisions: 10,
-                  value: widget.state.surfaceTint.toDouble(),
-                  label: '${widget.state.surfaceTint}%',
-                  onChanged: (value) => widget.state.updatePreferences({
-                    'surfaceTint': value.round(),
-                  }),
-                ),
-              ],
-            ),
-          ),
-          ListTile(
-            title: const Text('Concurrent provider requests'),
-            subtitle: const Text(
-              '1–4 workers per submitted search. Shared engine limits and provider cooldowns still apply.',
-            ),
-            trailing: DropdownButton<int>(
-              value: widget.state.searchConcurrency,
-              items: [1, 2, 3, 4]
-                  .map((n) => DropdownMenuItem(value: n, child: Text('$n')))
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  widget.state.updatePreferences({'searchConcurrency': value});
+            ListTile(
+              title: const Text('Accent color'),
+              subtitle: Text(
+                '#${widget.state.accent.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
+              ),
+              onTap: () async {
+                final color = await widget.state.askText(
+                  context,
+                  'Accent color (#RRGGBB)',
+                  initial:
+                      '#${widget.state.accent.toARGB32().toRadixString(16).substring(2)}',
+                  validate: (value) =>
+                      RegExp(r'^#[a-fA-F0-9]{6}$').hasMatch(value)
+                      ? null
+                      : 'Use #RRGGBB, for example #A78BFA.',
+                );
+                if (color != null &&
+                    RegExp(r'^#[a-fA-F0-9]{6}$').hasMatch(color)) {
+                  widget.state.updatePreferences({
+                    'accent': int.parse('ff${color.substring(1)}', radix: 16),
+                  });
                 }
               },
             ),
-          ),
-          ListTile(
-            title: const Text('Provider search deadline'),
-            subtitle: Text(
-              '${widget.state.searchTimeoutSeconds} seconds; timeout cancels native work and leaves an independent retry.',
-            ),
-            onTap: () async {
-              final entered = await widget.state.askText(
-                context,
-                'Search deadline (5–120 seconds)',
-                initial: '${widget.state.searchTimeoutSeconds}',
-                validate: _YasomiAppState.wholeNumber(5, 120),
-              );
-              final seconds = int.tryParse(entered ?? '');
-              if (seconds == null || seconds < 5 || seconds > 120) return;
-              widget.state.updatePreferences({'searchTimeoutSeconds': seconds});
-            },
-          ),
-          ListTile(
-            title: const Text('Keyboard shortcuts'),
-            subtitle: const Text('Viewer navigation, full screen and close'),
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('Keyboard shortcuts'),
-                content: const SingleChildScrollView(
-                  child: SelectableText(
-                    'Search: Enter submits the focused search field.\nViewer: Left/Right moves between results.\nPage Up/Page Down moves within a multi-image post.\nF toggles full screen.\nEscape exits full screen, then closes the viewer.\nTab/Shift+Tab moves through accessible actions.',
+            ListTile(
+              title: const Text('Surface tint intensity'),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Accent tint on panels; performance mode suppresses it. No background blur.',
                   ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Close'),
+                  Slider(
+                    min: 0,
+                    max: 100,
+                    divisions: 10,
+                    value: widget.state.surfaceTint.toDouble(),
+                    label: '${widget.state.surfaceTint}%',
+                    onChanged: (value) => widget.state.updatePreferences({
+                      'surfaceTint': value.round(),
+                    }),
                   ),
                 ],
               ),
             ),
-          ),
-          ListTile(
-            title: const Text('Local diagnostics'),
-            subtitle: const Text(
-              'Inspect or copy public runtime counts and limits',
-            ),
-            onTap: showDiagnostics,
-          ),
-          ListTile(
-            title: const Text('Open-source licenses'),
-            subtitle: const Text(
-              'Bundled Flutter and package license registry',
-            ),
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: 'Yasomi Image Search',
-              applicationVersion: '0.1.1',
-              applicationLegalese: 'GPL-3.0-or-later. Full native/runtime notices accompany qualified packages.',
-            ),
-          ),
-          ListTile(
-            title: const Text('Provider management'),
-            subtitle: const Text(
-              'Reorder or hide providers on your home screen',
-            ),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => _ProviderManagement(state: widget.state),
+            ListTile(
+              title: const Text('Image grid size'),
+              subtitle: Slider(
+                min: 160,
+                max: 480,
+                divisions: 16,
+                value: widget.state.cardWidth.toDouble(),
+                label: '${widget.state.cardWidth} px',
+                onChanged: (value) => widget.state.updatePreferences({
+                  'cardWidth': value.round(),
+                }),
               ),
             ),
-          ),
-          ListTile(
-            title: const Text('Account manager'),
-            subtitle: const Text('Pinterest accounts and secure authorization'),
-            leading: const Icon(Icons.account_circle_outlined),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const AccountManager()),
+          ],
+        ),
+        _SettingsSection(
+          title: 'Search and privacy',
+          children: [
+            SwitchListTile(
+              title: const Text('Safe-only search'),
+              subtitle: const Text(
+                'Turning this off allows unrated and mature results across sources',
+              ),
+              value: widget.state.safeOnly,
+              onChanged: (v) {
+                widget.state.updatePreferences({'safeOnly': v});
+              },
             ),
-          ),
-          if (!Platform.isAndroid)
             ListTile(
-              title: const Text('Download directory'),
+              title: const Text('Blocked tags'),
               subtitle: Text(
-                widget.state.downloadDirectory ??
-                    'Downloads / Yasomi (Documents fallback)',
+                widget.state.blockedTags.isEmpty
+                    ? 'No blocked tags'
+                    : widget.state.blockedTags.join(', '),
+              ),
+              onTap: () async {
+                final tags = await widget.state.askText(
+                  context,
+                  'Blocked tags (comma separated)',
+                  initial: widget.state.blockedTags.join(', '),
+                );
+                if (tags != null) {
+                  widget.state.updatePreferences({
+                    'blockedTags': tags
+                        .split(',')
+                        .map((s) => s.trim())
+                        .where((s) => s.isNotEmpty)
+                        .take(100)
+                        .toList(),
+                  });
+                }
+              },
+            ),
+            SwitchListTile(
+              title: const Text('Private search'),
+              subtitle: const Text(
+                'Keep new queries out of local history. Search terms still go to the sources you select.',
+              ),
+              value: widget.state.privateSearch,
+              onChanged: (value) {
+                widget.state.updatePreferences({'privateSearch': value});
+              },
+            ),
+            SwitchListTile(
+              title: const Text('Remember last provider'),
+              subtitle: const Text(
+                'Offer a Home resume button when private search is off. Queries are never submitted automatically.',
+              ),
+              value: widget.state.rememberProvider,
+              onChanged: (value) =>
+                  widget.state.updatePreferences({'rememberProvider': value}),
+            ),
+            ListTile(
+              title: const Text('Search local history'),
+              subtitle: Text(
+                '${widget.state.queryHistory.length} queries · search and copy to reuse',
+              ),
+              onTap: () async {
+                final query = await showDialog<String>(
+                  context: context,
+                  builder: (_) =>
+                      SearchHistoryDialog(queries: widget.state.queryHistory),
+                );
+                if (query != null) {
+                  await Clipboard.setData(ClipboardData(text: query));
+                }
+              },
+            ),
+            ListTile(
+              title: const Text('Clear local history'),
+              onTap: () {
+                widget.state.setState(widget.state.queryHistory.clear);
+                widget.state.save();
+              },
+            ),
+            ListTile(
+              title: const Text('Concurrent provider requests'),
+              subtitle: const Text(
+                '1–4 workers per submitted search. Shared engine limits and provider cooldowns still apply.',
+              ),
+              trailing: DropdownButton<int>(
+                value: widget.state.searchConcurrency,
+                items: [1, 2, 3, 4]
+                    .map((n) => DropdownMenuItem(value: n, child: Text('$n')))
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    widget.state.updatePreferences({
+                      'searchConcurrency': value,
+                    });
+                  }
+                },
+              ),
+            ),
+            ListTile(
+              title: const Text('Provider search deadline'),
+              subtitle: Text(
+                '${widget.state.searchTimeoutSeconds} seconds; timeout cancels native work and leaves an independent retry.',
+              ),
+              onTap: () async {
+                final entered = await widget.state.askText(
+                  context,
+                  'Search deadline (5–120 seconds)',
+                  initial: '${widget.state.searchTimeoutSeconds}',
+                  validate: _YasomiAppState.wholeNumber(5, 120),
+                );
+                final seconds = int.tryParse(entered ?? '');
+                if (seconds == null || seconds < 5 || seconds > 120) return;
+                widget.state.updatePreferences({
+                  'searchTimeoutSeconds': seconds,
+                });
+              },
+            ),
+          ],
+        ),
+        _SettingsSection(
+          title: 'Sources',
+          children: [
+            ListTile(
+              title: const Text('Provider management'),
+              subtitle: const Text(
+                'Reorder or hide providers on your home screen',
+              ),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => _ProviderManagement(state: widget.state),
+                ),
+              ),
+            ),
+            ListTile(
+              title: const Text('Account manager'),
+              subtitle: const Text(
+                'Pinterest accounts and secure authorization',
+              ),
+              leading: const Icon(Icons.account_circle_outlined),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const AccountManager()),
+              ),
+            ),
+          ],
+        ),
+        _SettingsSection(
+          title: 'Downloads',
+          children: [
+            if (!Platform.isAndroid)
+              ListTile(
+                title: const Text('Download directory'),
+                subtitle: Text(
+                  widget.state.downloadDirectory ??
+                      'Downloads / Yasomi (Documents fallback)',
+                ),
+                onTap: () async {
+                  final path = await widget.state.askText(
+                    context,
+                    'Download directory',
+                    initial: widget.state.downloadDirectory ?? '',
+                  );
+                  if (path != null) {
+                    final chosen = path.trim();
+                    if (chosen.isNotEmpty && !Directory(chosen).isAbsolute) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Choose an absolute directory, or leave empty for the default.',
+                            ),
+                          ),
+                        );
+                      }
+                      return;
+                    }
+                    widget.state.setState(
+                      () => widget.state.downloadDirectory = chosen.isEmpty
+                          ? null
+                          : chosen,
+                    );
+                    widget.state.save();
+                  }
+                },
+              ),
+            const ListTile(
+              title: Text('Automatic provider folders'),
+              subtitle: Text(
+                'New downloads use a provider subfolder inside the download directory. Existing files stay at their recorded paths.',
+              ),
+            ),
+            ListTile(
+              title: const Text('Concurrent downloads'),
+              subtitle: const Text(
+                '1–4 workers; changes apply when the next queued batch starts',
+              ),
+              trailing: DropdownButton<int>(
+                value: widget.state.downloadConcurrency,
+                items: [1, 2, 3, 4]
+                    .map((n) => DropdownMenuItem(value: n, child: Text('$n')))
+                    .toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  widget.state.updatePreferences({
+                    'downloadConcurrency': value,
+                  });
+                },
+              ),
+            ),
+            ListTile(
+              title: const Text('Download filename template'),
+              subtitle: Text(
+                '${widget.state.filenameTemplate}\nA unique job suffix and supported image extension are always added.',
+              ),
+              onTap: () async {
+                final input = await widget.state.askText(
+                  context,
+                  'Filename template',
+                  initial: widget.state.filenameTemplate,
+                );
+                if (input == null || !context.mounted) return;
+                try {
+                  final pattern = validatedFilenameTemplate(input);
+                  widget.state.updatePreferences({'filenameTemplate': pattern});
+                } on FormatException catch (error) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(error.message)));
+                  }
+                }
+              },
+            ),
+          ],
+        ),
+        _SettingsSection(
+          title: 'Library and backup',
+          children: [
+            ListTile(
+              title: const Text('Export library and preferences'),
+              subtitle: const Text(
+                'Writes a local metadata backup without credentials',
+              ),
+              onTap: () async {
+                try {
+                  await widget.state.exportLibrary();
+                } catch (e) {
+                  if (mounted) {
+                    widget.state.setState(
+                      () => widget.state.storageError = 'Export failed: $e',
+                    );
+                  }
+                }
+              },
+            ),
+            ListTile(
+              title: const Text('Restore library or preferences'),
+              subtitle: const Text(
+                'Merge public favorites/collections and restore validated non-sensitive settings',
               ),
               onTap: () async {
                 final path = await widget.state.askText(
                   context,
-                  'Download directory',
-                  initial: widget.state.downloadDirectory ?? '',
+                  'Backup JSON file path',
                 );
-                if (path != null) {
-                  final chosen = path.trim();
-                  if (chosen.isNotEmpty && !Directory(chosen).isAbsolute) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Choose an absolute directory, or leave empty for the default.',
-                          ),
-                        ),
+                if (path != null && path.isNotEmpty) {
+                  try {
+                    await widget.state.importLibrary(
+                      path,
+                      engine: ref.read(engineProvider),
+                    );
+                  } catch (e) {
+                    if (mounted) {
+                      widget.state.setState(
+                        () => widget.state.storageError = 'Restore failed: $e',
                       );
                     }
-                    return;
                   }
-                  widget.state.setState(
-                    () => widget.state.downloadDirectory = chosen.isEmpty
-                        ? null
-                        : chosen,
-                  );
-                  widget.state.save();
                 }
               },
             ),
-          ListTile(
-            title: const Text('Thumbnail cache'),
-            subtitle: Text(
-              '${widget.state.cacheMiB} MiB in memory · ${widget.state.cacheTTL}s expiry',
-            ),
-            onTap: () async {
-              final entered = await widget.state.askText(
-                context,
-                'Cache budget in MiB (0–512)',
-                initial: '${widget.state.cacheMiB}',
-                validate: _YasomiAppState.wholeNumber(0, 512),
-              );
-              final budget = int.tryParse(entered ?? '');
-              if (budget == null || budget < 0 || budget > 512) return;
-              await widget.state.configurePreferences({'cacheMiB': budget});
-            },
-          ),
-          ListTile(
-            title: const Text('Thumbnail expiry'),
-            subtitle: Text('${widget.state.cacheTTL} seconds'),
-            onTap: () async {
-              final entered = await widget.state.askText(
-                context,
-                'Cache lifetime in seconds (0–86400)',
-                initial: '${widget.state.cacheTTL}',
-                validate: _YasomiAppState.wholeNumber(0, 86400),
-              );
-              final ttl = int.tryParse(entered ?? '');
-              if (ttl == null || ttl < 0 || ttl > 86400) return;
-              await widget.state.configurePreferences({'cacheTTL': ttl});
-            },
-          ),
-          ListTile(
-            title: const Text('Clear thumbnail cache'),
-            subtitle: const Text(
-              'Release retained public thumbnails; currently displayed images remain',
-            ),
-            onTap: () async {
-              try {
-                await ref.read(engineProvider).clearCache();
-                if (mounted) {
-                  widget.state.setState(
-                    () =>
-                        widget.state.storageError = 'Thumbnail cache cleared.',
-                  );
-                }
-              } catch (_) {
-                if (mounted) {
-                  widget.state.setState(
-                    () => widget.state.storageError =
-                        'Could not clear thumbnail cache.',
-                  );
-                }
-              }
-            },
-          ),
-          ListTile(
-            title: const Text('Export library and preferences'),
-            subtitle: const Text(
-              'Writes a local metadata backup without credentials',
-            ),
-            onTap: () async {
-              try {
-                await widget.state.exportLibrary();
-              } catch (e) {
-                if (mounted) {
-                  widget.state.setState(
-                    () => widget.state.storageError = 'Export failed: $e',
-                  );
-                }
-              }
-            },
-          ),
-          ListTile(
-            title: const Text('Restore library or preferences'),
-            subtitle: const Text(
-              'Merge public favorites/collections and restore validated non-sensitive settings',
-            ),
-            onTap: () async {
-              final path = await widget.state.askText(
-                context,
-                'Backup JSON file path',
-              );
-              if (path != null && path.isNotEmpty) {
+            ListTile(
+              title: const Text('Export preferences'),
+              subtitle: const Text(
+                'Theme, providers, filters and display settings; excludes history and accounts',
+              ),
+              onTap: () async {
                 try {
-                  await widget.state.importLibrary(
-                    path,
-                    engine: ref.read(engineProvider),
-                  );
-                } catch (e) {
+                  await widget.state.exportPreferences();
+                } catch (_) {
                   if (mounted) {
                     widget.state.setState(
-                      () => widget.state.storageError = 'Restore failed: $e',
+                      () => widget.state.storageError =
+                          'Preferences could not be exported.',
                     );
                   }
                 }
-              }
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Private search'),
-            subtitle: const Text(
-              'Keep new queries out of local history. Search terms still go to the sources you select.',
-            ),
-            value: widget.state.privateSearch,
-            onChanged: (value) {
-              widget.state.updatePreferences({'privateSearch': value});
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Remember last provider'),
-            subtitle: const Text(
-              'Offer a Home resume button when private search is off. Queries are never submitted automatically.',
-            ),
-            value: widget.state.rememberProvider,
-            onChanged: (value) =>
-                widget.state.updatePreferences({'rememberProvider': value}),
-          ),
-          ListTile(
-            title: const Text('Search local history'),
-            subtitle: Text(
-              '${widget.state.queryHistory.length} queries · search and copy to reuse',
-            ),
-            onTap: () async {
-              final query = await showDialog<String>(
-                context: context,
-                builder: (_) =>
-                    SearchHistoryDialog(queries: widget.state.queryHistory),
-              );
-              if (query != null) {
-                await Clipboard.setData(ClipboardData(text: query));
-              }
-            },
-          ),
-          ListTile(
-            title: const Text('Clear local history'),
-            onTap: () {
-              widget.state.setState(widget.state.queryHistory.clear);
-              widget.state.save();
-            },
-          ),
-          ListTile(
-            title: const Text('Image grid size'),
-            subtitle: Slider(
-              min: 160,
-              max: 480,
-              divisions: 16,
-              value: widget.state.cardWidth.toDouble(),
-              label: '${widget.state.cardWidth} px',
-              onChanged: (value) =>
-                  widget.state.updatePreferences({'cardWidth': value.round()}),
-            ),
-          ),
-          const ListTile(
-            title: Text('Automatic provider folders'),
-            subtitle: Text(
-              'New downloads use a provider subfolder inside the download directory. Existing files stay at their recorded paths.',
-            ),
-          ),
-          ListTile(
-            title: const Text('Concurrent downloads'),
-            subtitle: const Text(
-              '1–4 workers; changes apply when the next queued batch starts',
-            ),
-            trailing: DropdownButton<int>(
-              value: widget.state.downloadConcurrency,
-              items: [1, 2, 3, 4]
-                  .map((n) => DropdownMenuItem(value: n, child: Text('$n')))
-                  .toList(),
-              onChanged: (value) {
-                if (value == null) return;
-                widget.state.updatePreferences({'downloadConcurrency': value});
               },
             ),
-          ),
-          ListTile(
-            title: const Text('Download filename template'),
-            subtitle: Text(
-              '${widget.state.filenameTemplate}\nA unique job suffix and supported image extension are always added.',
+            ListTile(
+              title: const Text('Reset preferences'),
+              subtitle: const Text(
+                'Restore defaults while keeping saved media, history and downloads',
+              ),
+              onTap: () async {
+                final reset = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Reset preferences?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Reset'),
+                      ),
+                    ],
+                  ),
+                );
+                if (reset != true || !mounted) return;
+                await widget.state.configurePreferences(
+                  defaultPreferences,
+                  reset: true,
+                );
+              },
             ),
-            onTap: () async {
-              final input = await widget.state.askText(
-                context,
-                'Filename template',
-                initial: widget.state.filenameTemplate,
-              );
-              if (input == null || !context.mounted) return;
-              try {
-                final pattern = validatedFilenameTemplate(input);
-                widget.state.updatePreferences({'filenameTemplate': pattern});
-              } on FormatException catch (error) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(error.message)));
+            ListTile(
+              title: const Text('Clear local favorites'),
+              trailing: const Icon(Icons.delete_outline),
+              onTap: () async {
+                final yes = await showDialog<bool>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    title: const Text('Clear all favorites?'),
+                    content: const Text(
+                      'Images in collections and downloaded files are kept.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(c, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(c, true),
+                        child: const Text('Clear'),
+                      ),
+                    ],
+                  ),
+                );
+                if (yes == true) {
+                  widget.state.changeLibrary((
+                    saved,
+                    groups,
+                    covers,
+                    selectedFavorites,
+                  ) {
+                    selectedFavorites.clear();
+                  });
                 }
-              }
-            },
-          ),
-          ListTile(
-            title: const Text('Export preferences'),
-            subtitle: const Text(
-              'Theme, providers, filters and display settings; excludes history and accounts',
+              },
             ),
-            onTap: () async {
-              try {
-                await widget.state.exportPreferences();
-              } catch (_) {
-                if (mounted) {
-                  widget.state.setState(
-                    () => widget.state.storageError =
-                        'Preferences could not be exported.',
-                  );
+          ],
+        ),
+        _SettingsSection(
+          title: 'Storage',
+          children: [
+            ListTile(
+              title: const Text('Thumbnail cache'),
+              subtitle: Text(
+                '${widget.state.cacheMiB} MiB in memory · ${widget.state.cacheTTL}s expiry',
+              ),
+              onTap: () async {
+                final entered = await widget.state.askText(
+                  context,
+                  'Cache budget in MiB (0–512)',
+                  initial: '${widget.state.cacheMiB}',
+                  validate: _YasomiAppState.wholeNumber(0, 512),
+                );
+                final budget = int.tryParse(entered ?? '');
+                if (budget == null || budget < 0 || budget > 512) return;
+                await widget.state.configurePreferences({'cacheMiB': budget});
+              },
+            ),
+            ListTile(
+              title: const Text('Thumbnail expiry'),
+              subtitle: Text('${widget.state.cacheTTL} seconds'),
+              onTap: () async {
+                final entered = await widget.state.askText(
+                  context,
+                  'Cache lifetime in seconds (0–86400)',
+                  initial: '${widget.state.cacheTTL}',
+                  validate: _YasomiAppState.wholeNumber(0, 86400),
+                );
+                final ttl = int.tryParse(entered ?? '');
+                if (ttl == null || ttl < 0 || ttl > 86400) return;
+                await widget.state.configurePreferences({'cacheTTL': ttl});
+              },
+            ),
+            ListTile(
+              title: const Text('Clear thumbnail cache'),
+              subtitle: const Text(
+                'Release retained public thumbnails; currently displayed images remain',
+              ),
+              onTap: () async {
+                try {
+                  await ref.read(engineProvider).clearCache();
+                  if (mounted) {
+                    widget.state.setState(
+                      () => widget.state.storageError =
+                          'Thumbnail cache cleared.',
+                    );
+                  }
+                } catch (_) {
+                  if (mounted) {
+                    widget.state.setState(
+                      () => widget.state.storageError =
+                          'Could not clear thumbnail cache.',
+                    );
+                  }
                 }
-              }
-            },
-          ),
-          ListTile(
-            title: const Text('Reset preferences'),
-            subtitle: const Text(
-              'Restore defaults while keeping saved media, history and downloads',
+              },
             ),
-            onTap: () async {
-              final reset = await showDialog<bool>(
+          ],
+        ),
+        _SettingsSection(
+          title: 'Updates',
+          children: [
+            SwitchListTile(
+              title: const Text('Include prerelease updates'),
+              value: prereleaseUpdates,
+              onChanged: updateBusy
+                  ? null
+                  : (value) => setState(() => prereleaseUpdates = value),
+            ),
+            ListTile(
+              title: Text(
+                updateBusy ? 'Checking signed updates…' : 'Check for updates',
+              ),
+              subtitle: Text(
+                updatesConfigured
+                    ? 'Manually verify signed ${prereleaseUpdates ? 'stable and prerelease' : 'stable'} release metadata'
+                    : 'Unconfigured: this build has no trusted publisher public key',
+              ),
+              enabled: updatesConfigured && !updateBusy,
+              onTap: !updatesConfigured || updateBusy
+                  ? null
+                  : () async {
+                      setState(() => updateBusy = true);
+                      try {
+                        final release = await ref
+                            .read(engineProvider)
+                            .checkUpdates(prereleaseUpdates, updateKey);
+                        if (!context.mounted) return;
+                        await showDialog<void>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: Text(
+                              release == null
+                                  ? 'No newer signed release'
+                                  : 'Yasomi ${release['version']}',
+                            ),
+                            content: SizedBox(
+                              width: 520,
+                              child: SingleChildScrollView(
+                                child: SelectableText(
+                                  release == null
+                                      ? 'No newer compatible release was found in the selected channel.'
+                                      : release['release_notes'] as String,
+                                ),
+                              ),
+                            ),
+                            actions: [
+                              if (release != null)
+                                TextButton(
+                                  onPressed: () async {
+                                    await launchUrl(
+                                      Uri.parse(
+                                        'https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/releases',
+                                      ),
+                                      mode: LaunchMode.externalApplication,
+                                    );
+                                  },
+                                  child: const Text('Open releases'),
+                                ),
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('Close'),
+                              ),
+                            ],
+                          ),
+                        );
+                      } catch (_) {
+                        if (mounted) {
+                          widget.state.setState(
+                            () => widget.state.storageError = 'Update metadata could not be authenticated or retrieved.',
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => updateBusy = false);
+                      }
+                    },
+            ),
+          ],
+        ),
+        _SettingsSection(
+          title: 'About',
+          children: [
+            ListTile(
+              title: const Text('Keyboard shortcuts'),
+              subtitle: const Text('Viewer navigation, full screen and close'),
+              onTap: () => showDialog<void>(
                 context: context,
                 builder: (context) => AlertDialog(
-                  title: const Text('Reset preferences?'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel'),
+                  title: const Text('Keyboard shortcuts'),
+                  content: const SingleChildScrollView(
+                    child: SelectableText(
+                      'Search: Enter submits the focused search field.\nViewer: Left/Right moves between results.\nPage Up/Page Down moves within a multi-image post.\nF toggles full screen.\nEscape exits full screen, then closes the viewer.\nTab/Shift+Tab moves through accessible actions.',
                     ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Reset'),
-                    ),
-                  ],
-                ),
-              );
-              if (reset != true || !mounted) return;
-              await widget.state.configurePreferences(
-                defaultPreferences,
-                reset: true,
-              );
-            },
-          ),
-          ListTile(
-            title: const Text('Clear local favorites'),
-            trailing: const Icon(Icons.delete_outline),
-            onTap: () async {
-              final yes = await showDialog<bool>(
-                context: context,
-                builder: (c) => AlertDialog(
-                  title: const Text('Clear all favorites?'),
-                  content: const Text(
-                    'Images in collections and downloaded files are kept.',
                   ),
                   actions: [
                     TextButton(
-                      onPressed: () => Navigator.pop(c, false),
-                      child: const Text('Cancel'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(c, true),
-                      child: const Text('Clear'),
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Close'),
                     ),
                   ],
                 ),
-              );
-              if (yes == true) {
-                widget.state.changeLibrary((
-                  saved,
-                  groups,
-                  covers,
-                  selectedFavorites,
-                ) {
-                  selectedFavorites.clear();
-                });
+              ),
+            ),
+            ListTile(
+              title: const Text('Local diagnostics'),
+              subtitle: const Text(
+                'Inspect or copy public runtime counts and limits',
+              ),
+              onTap: showDiagnostics,
+            ),
+            ListTile(
+              title: const Text('Open-source licenses'),
+              subtitle: const Text(
+                'Bundled Flutter and package license registry',
+              ),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'Yasomi Image Search',
+                applicationVersion: '0.1.1',
+                applicationLegalese: 'GPL-3.0-or-later. Full native/runtime notices accompany qualified packages.',
+              ),
+            ),
+            const AboutListTile(
+              applicationName: 'Yasomi Image Search',
+              applicationVersion: '0.1.1',
+              applicationLegalese:
+                  'GPL-3.0-or-later. Artwork belongs to its creators.',
+            ),
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Safe-for-work filtering is enforced by the shared engine. Unknown ratings are not treated as safe. No Yasomi account or telemetry.',
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+    _ =>
+      ref
+          .watch(providersProvider)
+          .when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, st) =>
+                Center(child: Text('Could not load native engine: $e')),
+            data: (providers) {
+              final sorted =
+                  [
+                    ...providers.where(
+                      (p) => !widget.state.hidden.contains(p['id']),
+                    ),
+                  ]..sort((a, b) {
+                    final pinned =
+                        (widget.state.pinned.contains(b['id']) ? 1 : 0)
+                            .compareTo(
+                              widget.state.pinned.contains(a['id']) ? 1 : 0,
+                            );
+                    if (pinned != 0) return pinned;
+                    final ai = widget.state.providerOrder.indexOf(
+                      a['id'] as String,
+                    );
+                    final bi = widget.state.providerOrder.indexOf(
+                      b['id'] as String,
+                    );
+                    final order = (ai < 0 ? 999 : ai).compareTo(
+                      bi < 0 ? 999 : bi,
+                    );
+                    if (order != 0) return order;
+                    final featured = (b['id'] == 'openverse' ? 1 : 0).compareTo(
+                      a['id'] == 'openverse' ? 1 : 0,
+                    );
+                    if (featured != 0) return featured;
+                    return (a['name'] as String).compareTo(b['name'] as String);
+                  });
+              final searchable = sorted
+                  .where((p) => p['search'] == true)
+                  .toList();
+              final hybrid = hybridSources(providers);
+              final external = sorted
+                  .where((p) => p['search'] != true)
+                  .toList();
+              final displayed = showExternalSources
+                  ? [...searchable, ...external]
+                  : [
+                      ...searchable,
+                      ...external.where((p) => p['id'] == 'pinterest'),
+                    ];
+              final recent = sorted
+                  .where(
+                    (p) =>
+                        p['search'] == true &&
+                        p['id'] == widget.state.lastProvider,
+                  )
+                  .firstOrNull;
+              final homeSource =
+                  searchable.where((p) => p['id'] == 'openverse').firstOrNull ??
+                  searchable.firstOrNull;
+              void searchFromHome() {
+                final source = homeSource;
+                final query = homeQuery.text.trim();
+                if (source == null || query.isEmpty) return;
+                open([source], source['name'] as String, initialQuery: query);
               }
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Include prerelease updates'),
-            value: prereleaseUpdates,
-            onChanged: updateBusy
-                ? null
-                : (value) => setState(() => prereleaseUpdates = value),
-          ),
-          ListTile(
-            title: Text(
-              updateBusy ? 'Checking signed updates…' : 'Check for updates',
-            ),
-            subtitle: Text(
-              updatesConfigured
-                  ? 'Manually verify signed ${prereleaseUpdates ? 'stable and prerelease' : 'stable'} release metadata'
-                  : 'Unconfigured: this build has no trusted publisher public key',
-            ),
-            enabled: updatesConfigured && !updateBusy,
-            onTap: !updatesConfigured || updateBusy
-                ? null
-                : () async {
-                    setState(() => updateBusy = true);
-                    try {
-                      final release = await ref
-                          .read(engineProvider)
-                          .checkUpdates(prereleaseUpdates, updateKey);
-                      if (!context.mounted) return;
-                      await showDialog<void>(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: Text(
-                            release == null
-                                ? 'No newer signed release'
-                                : 'Yasomi ${release['version']}',
-                          ),
-                          content: SizedBox(
-                            width: 520,
-                            child: SingleChildScrollView(
-                              child: SelectableText(
-                                release == null
-                                    ? 'No newer compatible release was found in the selected channel.'
-                                    : release['release_notes'] as String,
-                              ),
-                            ),
-                          ),
-                          actions: [
-                            if (release != null)
-                              TextButton(
-                                onPressed: () async {
-                                  await launchUrl(
-                                    Uri.parse(
-                                      'https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/releases',
-                                    ),
-                                    mode: LaunchMode.externalApplication,
-                                  );
-                                },
-                                child: const Text('Open releases'),
-                              ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('Close'),
-                            ),
-                          ],
-                        ),
-                      );
-                    } catch (_) {
-                      if (mounted) {
-                        widget.state.setState(
-                          () => widget.state.storageError = 'Update metadata could not be authenticated or retrieved.',
-                        );
-                      }
-                    } finally {
-                      if (mounted) setState(() => updateBusy = false);
-                    }
-                  },
-          ),
-          const AboutListTile(
-            applicationName: 'Yasomi Image Search',
-            applicationVersion: '0.1.1',
-            applicationLegalese:
-                'GPL-3.0-or-later. Artwork belongs to its creators.',
-          ),
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text(
-              'Safe-for-work filtering is enforced by the shared engine. Unknown ratings are not treated as safe. No Yasomi account or telemetry.',
-            ),
-          ),
-        ],
-      ),
-      _ =>
-        ref
-            .watch(providersProvider)
-            .when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, st) =>
-                  Center(child: Text('Could not load native engine: $e')),
-              data: (providers) {
-                final sorted =
-                    [
-                      ...providers.where(
-                        (p) => !widget.state.hidden.contains(p['id']),
-                      ),
-                    ]..sort((a, b) {
-                      final pinned =
-                          (widget.state.pinned.contains(b['id']) ? 1 : 0)
-                              .compareTo(
-                                widget.state.pinned.contains(a['id']) ? 1 : 0,
-                              );
-                      if (pinned != 0) return pinned;
-                      final ai = widget.state.providerOrder.indexOf(
-                        a['id'] as String,
-                      );
-                      final bi = widget.state.providerOrder.indexOf(
-                        b['id'] as String,
-                      );
-                      final order = (ai < 0 ? 999 : ai).compareTo(
-                        bi < 0 ? 999 : bi,
-                      );
-                      if (order != 0) return order;
-                      final featured = (b['id'] == 'openverse' ? 1 : 0)
-                          .compareTo(a['id'] == 'openverse' ? 1 : 0);
-                      if (featured != 0) return featured;
-                      return (a['name'] as String).compareTo(
-                        b['name'] as String,
-                      );
-                    });
-                final searchable = sorted
-                    .where((p) => p['search'] == true)
-                    .toList();
-                final hybrid = providers
-                    .where(
-                      (p) =>
-                          p['search'] == true &&
-                          p['aggregation'] != 'indexed_subset',
-                    )
-                    .toList();
-                final external = sorted
-                    .where((p) => p['search'] != true)
-                    .toList();
-                final displayed = showExternalSources
-                    ? [...searchable, ...external]
-                    : [
-                        ...searchable,
-                        ...external.where((p) => p['id'] == 'pinterest'),
-                      ];
-                final recent = sorted
-                    .where(
-                      (p) =>
-                          p['search'] == true &&
-                          p['id'] == widget.state.lastProvider,
-                    )
-                    .firstOrNull;
-                final homeSource =
-                    searchable
-                        .where((p) => p['id'] == 'openverse')
-                        .firstOrNull ??
-                    searchable.firstOrNull;
-                void searchFromHome() {
-                  final source = homeSource;
-                  final query = homeQuery.text.trim();
-                  if (source == null || query.isEmpty) return;
-                  open([source], source['name'] as String, initialQuery: query);
-                }
 
-                return CustomScrollView(
-                  slivers: [
-                    SliverPadding(
-                      padding: const EdgeInsets.all(24),
-                      sliver: SliverList.list(
-                        children: [
-                          Text(
-                            'Search images',
-                            style: Theme.of(context).textTheme.headlineLarge
-                                ?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 12),
-                          if (homeSource != null)
-                            TextField(
+              return CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.all(24),
+                    sliver: SliverList.list(
+                      children: [
+                        Text(
+                          'Search images',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 12),
+                        if (homeSource != null)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 860),
+                            child: TextField(
                               controller: homeQuery,
                               textInputAction: TextInputAction.search,
                               onSubmitted: (_) => searchFromHome(),
@@ -2106,173 +2255,291 @@ class _HomeState extends ConsumerState<_Home> {
                                 ),
                               ),
                             ),
-                          const SizedBox(height: 24),
-                          if (recent != null)
-                            Card(
-                              child: ListTile(
-                                leading: const Icon(Icons.history),
-                                title: Text('Resume ${recent['name']}'),
-                                subtitle: const Text(
-                                  'Open this provider; no query is submitted.',
-                                ),
-                                onTap: () =>
-                                    open([recent], recent['name'] as String),
-                              ),
-                            ),
+                          ),
+                        const SizedBox(height: 24),
+                        if (recent != null)
                           Card(
                             child: ListTile(
-                              contentPadding: const EdgeInsets.all(20),
-                              leading: const Icon(
-                                Icons.auto_awesome,
-                                color: Color(0xFFC084FC),
-                              ),
-                              title: const Text('Hybrid Search'),
+                              leading: const Icon(Icons.history),
+                              title: Text('Resume ${recent['name']}'),
                               subtitle: const Text(
-                                'Search available providers together',
+                                'Open this provider; no query is submitted.',
                               ),
-                              trailing: const Icon(Icons.arrow_forward),
+                              onTap: () =>
+                                  open([recent], recent['name'] as String),
+                            ),
+                          ),
+                        if (external.isNotEmpty)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () => setState(
+                                () =>
+                                    showExternalSources = !showExternalSources,
+                              ),
+                              child: Text(
+                                showExternalSources
+                                    ? 'Hide website-only sources'
+                                    : 'Show website-only sources (${external.length})',
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    sliver: SliverLayoutBuilder(
+                      builder: (context, constraints) => SliverGrid.builder(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: (constraints.crossAxisExtent / 290)
+                              .floor()
+                              .clamp(1, 5),
+                          mainAxisExtent: 64,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                        ),
+                        itemCount: displayed.length + 1,
+                        itemBuilder: (context, index) {
+                          if (index == 0) {
+                            return _SourceTile(
+                              leading: const Icon(Icons.auto_awesome, size: 20),
+                              title: 'Hybrid Search',
+                              detail: 'Search available providers together',
                               onTap: hybrid.isEmpty
                                   ? null
                                   : () => open(hybrid, 'Hybrid Search'),
-                            ),
-                          ),
-                          if (external.isNotEmpty)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton(
-                                onPressed: () => setState(
-                                  () => showExternalSources =
-                                      !showExternalSources,
-                                ),
-                                child: Text(
-                                  showExternalSources
-                                      ? 'Hide website-only sources'
-                                      : 'Show website-only sources (${external.length})',
+                            );
+                          }
+                          final p = displayed[index - 1];
+                          final id = p['id'] as String;
+                          final name = p['name'] as String;
+                          final starred = widget.state.favoriteProviders
+                              .contains(id);
+                          return _SourceTile(
+                            leading: Text(name.substring(0, 1)),
+                            title: name,
+                            detail: p['search'] == true
+                                ? p['unrated_archive'] == true &&
+                                          widget.state.safeOnly
+                                      ? 'Unrated results · review before searching'
+                                      : 'Search in Yasomi'
+                                : id == 'pinterest'
+                                ? showsWebsitesInApp
+                                      ? 'Search opens inside Yasomi'
+                                      : 'Search opens in your browser'
+                                : 'Website only · ${p['status']}',
+                            onTap: () => open([p], name),
+                            actions: [
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: starred
+                                    ? 'Unfavorite provider'
+                                    : 'Favorite provider',
+                                onPressed: () =>
+                                    widget.state.toggleProviderPreference(
+                                      'favoriteProviders',
+                                      id,
+                                    ),
+                                icon: Icon(
+                                  starred ? Icons.star : Icons.star_border,
+                                  size: 18,
                                 ),
                               ),
-                            ),
-                        ],
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: 'Pin provider',
+                                onPressed: () => widget.state
+                                    .toggleProviderPreference('pinned', id),
+                                icon: Icon(
+                                  widget.state.pinned.contains(id)
+                                      ? Icons.push_pin
+                                      : Icons.push_pin_outlined,
+                                  size: 18,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      sliver: SliverLayoutBuilder(
-                        builder: (context, constraints) => SliverGrid.builder(
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount:
-                                    (constraints.crossAxisExtent / 280)
-                                        .floor()
-                                        .clamp(1, 5),
-                                mainAxisExtent: 158,
-                                crossAxisSpacing: 8,
-                                mainAxisSpacing: 8,
-                              ),
-                          itemCount: displayed.length,
-                          itemBuilder: (context, index) {
-                            final p = displayed[index];
-                            return Card(
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(20),
-                                onTap: () => open([p], p['name'] as String),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          CircleAvatar(
-                                            backgroundColor: const Color(
-                                              0xFF29203D,
-                                            ),
-                                            child: Text(
-                                              (p['name'] as String).substring(
-                                                0,
-                                                1,
-                                              ),
-                                            ),
-                                          ),
-                                          const Spacer(),
-                                          IconButton(
-                                            tooltip:
-                                                widget.state.favoriteProviders
-                                                    .contains(p['id'])
-                                                ? 'Unfavorite provider'
-                                                : 'Favorite provider',
-                                            onPressed: () => widget.state
-                                                .toggleProviderPreference(
-                                                  'favoriteProviders',
-                                                  p['id'] as String,
-                                                ),
-                                            icon: Icon(
-                                              widget.state.favoriteProviders
-                                                      .contains(p['id'])
-                                                  ? Icons.star
-                                                  : Icons.star_border,
-                                              size: 19,
-                                            ),
-                                          ),
-                                          IconButton(
-                                            tooltip: 'Pin provider',
-                                            onPressed: () {
-                                              widget.state
-                                                  .toggleProviderPreference(
-                                                    'pinned',
-                                                    p['id'] as String,
-                                                  );
-                                            },
-                                            icon: Icon(
-                                              widget.state.pinned.contains(
-                                                    p['id'],
-                                                  )
-                                                  ? Icons.push_pin
-                                                  : Icons.push_pin_outlined,
-                                              size: 19,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const Spacer(),
-                                      Text(
-                                        p['name'] as String,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 17,
-                                        ),
-                                      ),
-                                      Text(
-                                        p['search'] == true
-                                            ? p['unrated_archive'] == true &&
-                                                      widget.state.safeOnly
-                                                  ? 'Unrated results · review before searching'
-                                                  : 'Search in Yasomi'
-                                            : p['id'] == 'pinterest'
-                                            ? 'Search opens in your browser'
-                                            : 'Website only · ${p['status']}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Color(0xFFA1A1AA),
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                ],
+              );
+            },
+          ),
+  };
+}
+
+class _RailItem extends StatelessWidget {
+  const _RailItem({
+    required this.icon,
+    required this.label,
+    required this.expanded,
+    required this.onTap,
+    this.selected = false,
+  });
+  final Widget icon;
+  final String label;
+  final bool expanded;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final color = selected ? colors.primary : colors.onSurfaceVariant;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: onTap != null,
+      selected: selected,
+      label: expanded ? null : label,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Tooltip(
+          message: label,
+          excludeFromSemantics: true,
+          child: Material(
+            color: selected
+                ? colors.surfaceContainerHighest
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: onTap,
+              child: SizedBox(
+                height: 44,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 48,
+                      child: Center(
+                        child: IconTheme.merge(
+                          data: IconThemeData(color: color, size: 22),
+                          child: icon,
                         ),
                       ),
                     ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                    if (expanded)
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: selected
+                                ? colors.onSurface
+                                : colors.onSurfaceVariant,
+                            fontWeight: selected ? FontWeight.w600 : null,
+                          ),
+                        ),
+                      ),
                   ],
-                );
-              },
+                ),
+              ),
             ),
-    },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SourceTile extends StatelessWidget {
+  const _SourceTile({
+    required this.leading,
+    required this.title,
+    required this.detail,
+    required this.onTap,
+    this.actions = const [],
+  });
+  final Widget leading;
+  final String title;
+  final String detail;
+  final VoidCallback? onTap;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 12, right: 4),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 17,
+                backgroundColor: colors.surfaceContainerHighest,
+                foregroundColor: colors.primary,
+                child: leading,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ...actions,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsSection extends StatelessWidget {
+  const _SettingsSection({required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 840),
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -2403,6 +2670,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
   final Set<String> activeRequests = {};
   bool loading = false;
   bool submitted = false;
+  bool? sourcesOpen;
   bool get supportsSearch => widget.providers.any((p) => p['search'] == true);
   int generation = 0;
   Future<void> refreshPresentation(int searchGeneration) async {
@@ -2758,58 +3026,69 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
     }
   }
 
+  /// Open while choosing sources, out of the way once results are shown.
+  bool get showSources => sourcesOpen ?? !submitted;
+
+  Widget searchField() => supportsSearch
+      ? TextField(
+          controller: query,
+          onChanged: (_) {
+            generation++;
+            clearPreviewSamples();
+            cancelRequests();
+            setState(() {
+              loading = false;
+              submitted = false;
+              items.clear();
+              rendered.clear();
+              errors.clear();
+              next.clear();
+              failedPages.clear();
+              fetchedRecords = 0;
+              releasedRecords = 0;
+            });
+          },
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => search(),
+          decoration: InputDecoration(
+            hintText: 'Search images…',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: IconButton(
+              tooltip: 'Search',
+              onPressed: () => search(),
+              icon: const Icon(Icons.arrow_forward),
+            ),
+          ),
+        )
+      : TextField(
+          controller: query,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => openWebsite(),
+          decoration: const InputDecoration(
+            hintText: 'Search Pinterest…',
+            prefixIcon: Icon(Icons.search),
+          ),
+        );
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.title)),
+    appBar: AppBar(
+      toolbarHeight: 72,
+      title: Row(
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 180),
+            child: Text(widget.title, overflow: TextOverflow.ellipsis),
+          ),
+          if (supportsSearch || searchesOnPinterest) ...[
+            const SizedBox(width: 16),
+            Expanded(child: searchField()),
+          ],
+        ],
+      ),
+    ),
     body: Column(
       children: [
-        if (!supportsSearch && searchesOnPinterest)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: query,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => openWebsite(),
-              decoration: const InputDecoration(
-                hintText: 'Search Pinterest…',
-                prefixIcon: Icon(Icons.search),
-              ),
-            ),
-          ),
-        if (supportsSearch)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: query,
-              onChanged: (_) {
-                generation++;
-                clearPreviewSamples();
-                cancelRequests();
-                setState(() {
-                  loading = false;
-                  submitted = false;
-                  items.clear();
-                  rendered.clear();
-                  errors.clear();
-                  next.clear();
-                  failedPages.clear();
-                  fetchedRecords = 0;
-                  releasedRecords = 0;
-                });
-              },
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => search(),
-              decoration: InputDecoration(
-                hintText: 'Search images…',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: IconButton(
-                  tooltip: 'Search',
-                  onPressed: () => search(),
-                  icon: const Icon(Icons.arrow_forward),
-                ),
-              ),
-            ),
-          ),
         if (supportsSearch && suggestions.isNotEmpty)
           SizedBox(
             height: 48,
@@ -2840,144 +3119,169 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
               ],
             ),
           ),
-        if (widget.providers.length > 1 &&
-            MediaQuery.viewInsetsOf(context).bottom == 0)
-          SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: widget.providers
-                  .map(
-                    (p) => Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: FilterChip(
-                        label: Text(p['name'] as String),
-                        selected: selected.contains(p['id']),
-                        onSelected: (on) {
-                          final ids = Set<String>.of(selected);
-                          if (on) {
-                            ids.add(p['id'] as String);
-                          } else {
-                            ids.remove(p['id']);
-                          }
-                          selectedPreset = null;
-                          chooseSources(ids);
-                        },
+        if (widget.providers.length > 1 || selected.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: DropdownButtonHideUnderline(
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (widget.providers.length > 1)
+                    FilterChip(
+                      avatar: const Icon(Icons.layers_outlined, size: 18),
+                      showCheckmark: false,
+                      label: Text('Sources (${selected.length})'),
+                      selected: showSources,
+                      onSelected: (open) => setState(() => sourcesOpen = open),
+                    ),
+                  if (selected.isNotEmpty) ...[
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.filter_list),
+                      label: Text(
+                        filters.isEmpty
+                            ? 'Local filters'
+                            : 'Local filters (${filters.length})',
+                      ),
+                      onPressed: () async {
+                        final updated = await showDialog<Json>(
+                          context: context,
+                          builder: (_) => LocalFiltersDialog(initial: filters),
+                        );
+                        if (updated == null || !mounted) return;
+                        setState(() {
+                          filters = updated;
+                          errors.remove('presentation');
+                        });
+                        await refreshPresentation(generation);
+                      },
+                    ),
+                    FilterChip(
+                      label: const Text('Match similar previews'),
+                      selected: visualMatching,
+                      onSelected: (enabled) {
+                        setState(() {
+                          clearPreviewSamples();
+                          visualMatching = enabled;
+                        });
+                        unawaited(refreshPresentation(generation));
+                      },
+                    ),
+                    DropdownButton<String>(
+                      value: ordering,
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'balanced',
+                          child: Text('Balanced sources'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'local_relevance',
+                          child: Text('Local relevance'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'provider_order',
+                          child: Text('Provider order'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'newest_reported_date',
+                          child: Text('Newest reported date'),
+                        ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) {
+                          setState(() => ordering = v);
+                          refreshPresentation(generation);
+                        }
+                      },
+                    ),
+                    DropdownButton<String>(
+                      value: presentation,
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'masonry',
+                          child: Text('Masonry'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'grouped',
+                          child: Text('Grouped by source'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'tabs',
+                          child: Text('Source tabs'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'side_by_side',
+                          child: Text('Side by side'),
+                        ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => presentation = v);
+                      },
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          widget.state.safeOnly
+                              ? Icons.shield_outlined
+                              : Icons.visibility_outlined,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            widget.state.safeOnly
+                                ? 'Safe-only · unrated content hidden'
+                                : 'Unrated and mature results allowed',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        if (widget.providers.length > 1 && showSources)
+          Card(
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 168),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final p in widget.providers)
+                            FilterChip(
+                              label: Text(p['name'] as String),
+                              selected: selected.contains(p['id']),
+                              onSelected: (on) {
+                                final ids = Set<String>.of(selected);
+                                if (on) {
+                                  ids.add(p['id'] as String);
+                                } else {
+                                  ids.remove(p['id']);
+                                }
+                                selectedPreset = null;
+                                chooseSources(ids);
+                              },
+                            ),
+                        ],
                       ),
                     ),
-                  )
-                  .toList(),
-            ),
-          ),
-        if (widget.providers.length > 1 &&
-            MediaQuery.viewInsetsOf(context).bottom == 0)
-          presetControls(context),
-        if (selected.isNotEmpty && MediaQuery.viewInsetsOf(context).bottom == 0)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 16,
-              children: [
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.filter_list),
-                  label: Text(
-                    filters.isEmpty
-                        ? 'Local filters'
-                        : 'Local filters (${filters.length})',
                   ),
-                  onPressed: () async {
-                    final updated = await showDialog<Json>(
-                      context: context,
-                      builder: (_) => LocalFiltersDialog(initial: filters),
-                    );
-                    if (updated == null || !mounted) return;
-                    setState(() {
-                      filters = updated;
-                      errors.remove('presentation');
-                    });
-                    await refreshPresentation(generation);
-                  },
-                ),
-                FilterChip(
-                  label: const Text('Match similar previews'),
-                  selected: visualMatching,
-                  onSelected: (enabled) {
-                    setState(() {
-                      clearPreviewSamples();
-                      visualMatching = enabled;
-                    });
-                    unawaited(refreshPresentation(generation));
-                  },
-                ),
-                DropdownButton<String>(
-                  value: ordering,
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'balanced',
-                      child: Text('Balanced sources'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'local_relevance',
-                      child: Text('Local relevance'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'provider_order',
-                      child: Text('Provider order'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'newest_reported_date',
-                      child: Text('Newest reported date'),
-                    ),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) {
-                      setState(() => ordering = v);
-                      refreshPresentation(generation);
-                    }
-                  },
-                ),
-                DropdownButton<String>(
-                  value: presentation,
-                  items: const [
-                    DropdownMenuItem(value: 'masonry', child: Text('Masonry')),
-                    DropdownMenuItem(
-                      value: 'grouped',
-                      child: Text('Grouped by source'),
-                    ),
-                    DropdownMenuItem(value: 'tabs', child: Text('Source tabs')),
-                    DropdownMenuItem(
-                      value: 'side_by_side',
-                      child: Text('Side by side'),
-                    ),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => presentation = v);
-                  },
-                ),
-              ],
-            ),
-          ),
-        if (selected.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Icon(
-                  widget.state.safeOnly
-                      ? Icons.shield_outlined
-                      : Icons.visibility_outlined,
-                  size: 16,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.state.safeOnly
-                        ? 'Safe-only · unrated content hidden'
-                        : 'Unrated and mature results allowed',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              ],
+                  presetControls(context),
+                ],
+              ),
             ),
           ),
         if (widget.state.safeOnly && selected.any(unratedArchives.contains))
@@ -3416,117 +3720,221 @@ class MediaGrid extends StatelessWidget {
         ? Center(child: Text(emptyText))
         : LayoutBuilder(
             builder: (context, constraints) => MasonryGridView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
               gridDelegate: SliverSimpleGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: (constraints.maxWidth / cardWidth)
                     .floor()
                     .clamp(1, 6),
               ),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
               cacheExtent: 600,
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
                 final preview = publicHttps(item['preview_url'] as String?);
-                return GestureDetector(
-                  onSecondaryTapUp: (details) =>
-                      _showMediaMenu(context, item, details.globalPosition),
-                  onLongPressStart: (details) =>
-                      _showMediaMenu(context, item, details.globalPosition),
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => _openItem(context, item),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AspectRatio(
-                            aspectRatio:
-                                (item['width'] is num &&
-                                    item['height'] is num &&
-                                    (item['height'] as num) > 0)
-                                ? ((item['width'] as num) /
-                                          (item['height'] as num))
-                                      .clamp(0.35, 3.0)
-                                : 1,
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: preview == null
-                                  ? const Icon(
-                                      Icons.image_not_supported_outlined,
-                                    )
-                                  : NativeMediaImage(
-                                      key: ValueKey((
-                                        item['provider'],
-                                        item['id'],
-                                        preview,
-                                      )),
-                                      provider: item['provider'] as String,
-                                      url: preview.toString(),
-                                      size: 520,
-                                      fit: BoxFit.cover,
-                                      animatePreview: animatePreviews,
-                                      onPreviewSample:
-                                          previewSampling != null &&
-                                              maySampleResultPreview(item)
-                                          ? (sample) =>
-                                                previewSampling!(item, sample)
-                                          : null,
-                                    ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    item['title'] as String? ?? 'Untitled',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: permittedLibraryMedia(item)
-                                      ? 'Save local favorite'
-                                      : 'Saving unavailable for this source',
-                                  onPressed: permittedLibraryMedia(item)
-                                      ? () => favorite(item)
-                                      : null,
-                                  icon: Icon(
-                                    saved.contains(
-                                          '${item['provider']}:${item['id']}',
-                                        )
-                                        ? Icons.favorite
-                                        : Icons.favorite_border,
-                                    size: 19,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                            child: Text(
-                              '${item['author'] ?? 'Unknown creator'} · ${item['provider']}${(item['_sources'] as List?) != null && (item['_sources'] as List).length > 1 ? ' · ${(item['_sources'] as List).length} ${item['_visually_similar'] == true ? 'similar sources' : 'sources'}' : ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFFA1A1AA),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                return _MediaTile(
+                  aspectRatio:
+                      (item['width'] is num &&
+                          item['height'] is num &&
+                          (item['height'] as num) > 0)
+                      ? ((item['width'] as num) / (item['height'] as num))
+                            .clamp(0.35, 3.0)
+                      : 1,
+                  image: preview == null
+                      ? const Icon(Icons.image_not_supported_outlined)
+                      : NativeMediaImage(
+                          key: ValueKey((
+                            item['provider'],
+                            item['id'],
+                            preview,
+                          )),
+                          provider: item['provider'] as String,
+                          url: preview.toString(),
+                          size: 520,
+                          fit: BoxFit.cover,
+                          animatePreview: animatePreviews,
+                          onPreviewSample:
+                              previewSampling != null &&
+                                  maySampleResultPreview(item)
+                              ? (sample) => previewSampling!(item, sample)
+                              : null,
+                        ),
+                  hasImage: preview != null,
+                  title: item['title'] as String? ?? 'Untitled',
+                  credit:
+                      '${item['author'] ?? 'Unknown creator'} · ${item['provider']}${(item['_sources'] as List?) != null && (item['_sources'] as List).length > 1 ? ' · ${(item['_sources'] as List).length} ${item['_visually_similar'] == true ? 'similar sources' : 'sources'}' : ''}',
+                  saved: saved.contains('${item['provider']}:${item['id']}'),
+                  open: () => _openItem(context, item),
+                  favorite: permittedLibraryMedia(item)
+                      ? () => favorite(item)
+                      : null,
+                  menu: (position) => _showMediaMenu(context, item, position),
                 );
               },
             ),
           );
   }
+}
+
+/// A picture whose text and buttons appear on hover or keyboard focus.
+class _MediaTile extends StatefulWidget {
+  const _MediaTile({
+    required this.aspectRatio,
+    required this.image,
+    required this.hasImage,
+    required this.title,
+    required this.credit,
+    required this.saved,
+    required this.open,
+    required this.favorite,
+    required this.menu,
+  });
+  final double aspectRatio;
+  final Widget image;
+  final bool hasImage;
+  final String title;
+  final String credit;
+  final bool saved;
+  final VoidCallback open;
+  final VoidCallback? favorite;
+  final void Function(Offset) menu;
+
+  @override
+  State<_MediaTile> createState() => _MediaTileState();
+}
+
+class _MediaTileState extends State<_MediaTile> {
+  bool hovered = false;
+  bool focused = false;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onSecondaryTapUp: (details) => widget.menu(details.globalPosition),
+    onLongPressStart: (details) => widget.menu(details.globalPosition),
+    child: Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (value) => setState(() => focused = value),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.open,
+          onHover: (value) => setState(() => hovered = value),
+          child: AspectRatio(
+            aspectRatio: widget.aspectRatio,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                widget.image,
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  // Without a mouse nothing can hover, so the text stays.
+                  child: ListenableBuilder(
+                    listenable: RendererBinding.instance.mouseTracker,
+                    builder: (context, child) => AnimatedOpacity(
+                      opacity:
+                          hovered ||
+                              focused ||
+                              !widget.hasImage ||
+                              !RendererBinding
+                                  .instance
+                                  .mouseTracker
+                                  .mouseIsConnected
+                          ? 1
+                          : 0,
+                      alwaysIncludeSemantics: true,
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 130),
+                      child: child,
+                    ),
+                    child: overlay(context),
+                  ),
+                ),
+                if (focused)
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget overlay(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(12, 20, 4, 4),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Colors.transparent, Color(0xB3000000), Color(0xE6000000)],
+      ),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                widget.credit,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: Color(0xFFD4D4D8)),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          color: Colors.white,
+          disabledColor: Colors.white38,
+          tooltip: widget.favorite == null
+              ? 'Saving unavailable for this source'
+              : 'Save local favorite',
+          onPressed: widget.favorite,
+          icon: Icon(
+            widget.saved ? Icons.favorite : Icons.favorite_border,
+            size: 19,
+          ),
+        ),
+        Builder(
+          builder: (context) => IconButton(
+            visualDensity: VisualDensity.compact,
+            color: Colors.white,
+            tooltip: 'Image actions',
+            onPressed: () {
+              final box = context.findRenderObject()! as RenderBox;
+              widget.menu(box.localToGlobal(box.size.center(Offset.zero)));
+            },
+            icon: const Icon(Icons.more_vert, size: 19),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class MediaViewer extends StatefulWidget {
@@ -3757,6 +4165,11 @@ class _MediaViewerState extends State<MediaViewer> {
         ? item
         : postImageDownloadMedia(item, imageUrl);
     final source = publicHttps(item['source_url'] as String?);
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final colors = Theme.of(context).colorScheme;
+    final mainAction = TextButton.styleFrom(
+      backgroundColor: colors.surfaceContainerHighest,
+    );
     return Focus(
       focusNode: focus,
       autofocus: true,
@@ -3805,95 +4218,176 @@ class _MediaViewerState extends State<MediaViewer> {
         appBar: fullscreen
             ? null
             : AppBar(
-                title: Text(item['title'] as String? ?? 'Image'),
+                title: wide ? null : Text(item['title'] as String? ?? 'Image'),
                 actions: [
                   IconButton(
                     tooltip: 'Fullscreen (F)',
                     onPressed: toggleFullscreen,
                     icon: const Icon(Icons.fullscreen),
                   ),
-                  if (widget.gallery.isNotEmpty) ...[
-                    IconButton(
-                      tooltip: 'Previous image',
-                      onPressed: index > 0 ? () => move(-1) : null,
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Center(
+                  if (widget.gallery.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text('${index + 1} / ${widget.gallery.length}'),
                     ),
-                    IconButton(
-                      tooltip: 'Next image',
-                      onPressed: index + 1 < widget.gallery.length
-                          ? () => move(1)
-                          : null,
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
                 ],
               ),
-        body: Column(
+        body: Flex(
+          direction: wide ? Axis.horizontal : Axis.vertical,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (images.length > 1)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+            Expanded(
+              child: Column(
                 children: [
-                  IconButton(
-                    key: const ValueKey('previous-post-image'),
-                    tooltip: 'Previous post image (PageUp)',
-                    onPressed: postIndex > 0 ? () => movePost(-1) : null,
-                    icon: const Icon(Icons.navigate_before),
-                  ),
-                  Flexible(
-                    child: Text(
-                      'Post image ${postIndex + 1} of ${images.length}',
-                      key: const ValueKey('post-image-position'),
-                      textAlign: TextAlign.center,
+                  if (images.length > 1)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          key: const ValueKey('previous-post-image'),
+                          tooltip: 'Previous post image (PageUp)',
+                          onPressed: postIndex > 0 ? () => movePost(-1) : null,
+                          icon: const Icon(Icons.navigate_before),
+                        ),
+                        Flexible(
+                          child: Text(
+                            'Post image ${postIndex + 1} of ${images.length}',
+                            key: const ValueKey('post-image-position'),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('next-post-image'),
+                          tooltip: 'Next post image (PageDown)',
+                          onPressed: postIndex + 1 < images.length
+                              ? () => movePost(1)
+                              : null,
+                          icon: const Icon(Icons.navigate_next),
+                        ),
+                      ],
                     ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('next-post-image'),
-                    tooltip: 'Next post image (PageDown)',
-                    onPressed: postIndex + 1 < images.length
-                        ? () => movePost(1)
-                        : null,
-                    icon: const Icon(Icons.navigate_next),
+                  Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        image == null
+                            ? const Center(
+                                child: Text('No permitted image URL'),
+                              )
+                            : InteractiveViewer(
+                                key: ValueKey((
+                                  item['provider'],
+                                  item['id'],
+                                  image.toString(),
+                                )),
+                                minScale: 0.5,
+                                maxScale: 8,
+                                child: Center(
+                                  child: NativeMediaImage(
+                                    provider: item['provider'] as String,
+                                    url: image.toString(),
+                                    size: 2048,
+                                    fit: BoxFit.contain,
+                                    showPlaybackControls: true,
+                                  ),
+                                ),
+                              ),
+                        if (!fullscreen && widget.gallery.length > 1) ...[
+                          _ViewerArrow(
+                            alignment: Alignment.centerLeft,
+                            tooltip: 'Previous image',
+                            icon: Icons.chevron_left,
+                            onPressed: index > 0 ? () => move(-1) : null,
+                          ),
+                          _ViewerArrow(
+                            alignment: Alignment.centerRight,
+                            tooltip: 'Next image',
+                            icon: Icons.chevron_right,
+                            onPressed: index + 1 < widget.gallery.length
+                                ? () => move(1)
+                                : null,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
               ),
-            Expanded(
-              child: image == null
-                  ? const Center(child: Text('No permitted image URL'))
-                  : InteractiveViewer(
-                      key: ValueKey((
-                        item['provider'],
-                        item['id'],
-                        image.toString(),
-                      )),
-                      minScale: 0.5,
-                      maxScale: 8,
-                      child: Center(
-                        child: NativeMediaImage(
-                          provider: item['provider'] as String,
-                          url: image.toString(),
-                          size: 2048,
-                          fit: BoxFit.contain,
-                          showPlaybackControls: true,
-                        ),
-                      ),
-                    ),
             ),
             if (!fullscreen)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * 0.42,
-                  ),
+              ConstrainedBox(
+                constraints: wide
+                    ? const BoxConstraints.tightFor(width: 340)
+                    : BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * 0.42,
+                      ),
+                child: Material(
+                  color: Theme.of(context).cardTheme.color,
                   child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 12,
                       children: [
+                        if (wide)
+                          Text(
+                            item['title'] as String? ?? 'Image',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
                         Text(
                           '${item['author'] ?? 'Unknown creator'} · ${item['license'] ?? 'License not supplied'}',
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if (favorite != null && permittedLibraryMedia(item))
+                              TextButton.icon(
+                                style: mainAction,
+                                onPressed: () => _toggleFavorite(item),
+                                icon: Icon(
+                                  widget.isSaved?.call(item) == true
+                                      ? Icons.favorite
+                                      : Icons.favorite_border,
+                                ),
+                                label: Text(
+                                  widget.isSaved == null
+                                      ? 'Toggle favorite'
+                                      : widget.isSaved!(item)
+                                      ? 'Remove favorite'
+                                      : 'Save favorite',
+                                ),
+                              ),
+                            if (collection != null &&
+                                permittedLibraryMedia(item))
+                              TextButton.icon(
+                                style: mainAction,
+                                onPressed: () => collection(item),
+                                icon: const Icon(
+                                  Icons.collections_bookmark_outlined,
+                                ),
+                                label: const Text('Collection'),
+                              ),
+                            if ((enqueue != null || download != null) &&
+                                permittedLibraryMedia(item) &&
+                                selectedMedia['download_allowed'] == true &&
+                                publicHttps(
+                                      selectedMedia['original_url'] as String?,
+                                    ) !=
+                                    null)
+                              TextButton.icon(
+                                style: mainAction,
+                                onPressed: preparingDownload
+                                    ? null
+                                    : () => _enqueueDownload(selectedMedia),
+                                icon: const Icon(Icons.download),
+                                label: Text(
+                                  preparingDownload
+                                      ? 'Preparing download…'
+                                      : 'Download',
+                                ),
+                              ),
+                          ],
                         ),
                         if (item['attribution'] != null)
                           Row(
@@ -3904,7 +4398,6 @@ class _MediaViewerState extends State<MediaViewer> {
                                   item['attribution'] as String,
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
                                 ),
                               ),
                               IconButton(
@@ -3961,53 +4454,10 @@ class _MediaViewerState extends State<MediaViewer> {
                                 )
                                 .toList(),
                           ),
-                        const SizedBox(height: 8),
                         Wrap(
-                          spacing: 12,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
-                            if (favorite != null && permittedLibraryMedia(item))
-                              TextButton.icon(
-                                onPressed: () => _toggleFavorite(item),
-                                icon: Icon(
-                                  widget.isSaved?.call(item) == true
-                                      ? Icons.favorite
-                                      : Icons.favorite_border,
-                                ),
-                                label: Text(
-                                  widget.isSaved == null
-                                      ? 'Toggle favorite'
-                                      : widget.isSaved!(item)
-                                      ? 'Remove favorite'
-                                      : 'Save favorite',
-                                ),
-                              ),
-                            if (collection != null &&
-                                permittedLibraryMedia(item))
-                              TextButton.icon(
-                                onPressed: () => collection(item),
-                                icon: const Icon(
-                                  Icons.collections_bookmark_outlined,
-                                ),
-                                label: const Text('Collection'),
-                              ),
-                            if ((enqueue != null || download != null) &&
-                                permittedLibraryMedia(item) &&
-                                selectedMedia['download_allowed'] == true &&
-                                publicHttps(
-                                      selectedMedia['original_url'] as String?,
-                                    ) !=
-                                    null)
-                              TextButton.icon(
-                                onPressed: preparingDownload
-                                    ? null
-                                    : () => _enqueueDownload(selectedMedia),
-                                icon: const Icon(Icons.download),
-                                label: Text(
-                                  preparingDownload
-                                      ? 'Preparing download…'
-                                      : 'Download',
-                                ),
-                              ),
                             if ((Platform.isWindows || Platform.isLinux) &&
                                 permittedImageCopy(selectedMedia))
                               Tooltip(
@@ -4078,6 +4528,38 @@ class _MediaViewerState extends State<MediaViewer> {
       ),
     );
   }
+}
+
+class _ViewerArrow extends StatelessWidget {
+  const _ViewerArrow({
+    required this.alignment,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+  final Alignment alignment;
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: alignment,
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: IconButton.filled(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: const Color(0x99000000),
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: const Color(0x4D000000),
+          disabledForegroundColor: Colors.white38,
+        ),
+        icon: Icon(icon),
+      ),
+    ),
+  );
 }
 
 class _LibraryItemsPage extends StatefulWidget {
@@ -4169,14 +4651,14 @@ class _CollectionsPageState extends State<_CollectionsPage> {
       );
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(24),
     children: [
       Row(
         children: [
           Expanded(
             child: Text(
               'Your collections',
-              style: Theme.of(context).textTheme.headlineMedium,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
           ),
           FilledButton.icon(
@@ -4220,154 +4702,207 @@ class _CollectionsPageState extends State<_CollectionsPage> {
           padding: EdgeInsets.all(24),
           child: Text('No matching collections.'),
         ),
-      ...matchingCollections.map((entry) {
-        final cover =
-            widget.state.favorites[widget.state.collectionCovers[entry.key]] ??
-            entry.value
-                .map((k) => widget.state.favorites[k])
-                .whereType<Json>()
-                .firstOrNull;
-        return Card(
-          child: ListTile(
-            leading: cover?['preview_url'] is String
-                ? SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: NativeMediaImage(
-                      provider: cover!['provider'] as String,
-                      url: cover['preview_url'] as String,
-                      size: 96,
-                      fit: BoxFit.cover,
+      Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          ...matchingCollections.map((entry) {
+            final cover =
+                widget.state.favorites[widget.state.collectionCovers[entry
+                    .key]] ??
+                entry.value
+                    .map((k) => widget.state.favorites[k])
+                    .whereType<Json>()
+                    .firstOrNull;
+            return SizedBox(
+              width: 220,
+              child: Card(
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => _LibraryItemsPage(
+                        state: widget.state,
+                        engine: widget.engine,
+                        name: entry.key,
+                      ),
                     ),
-                  )
-                : const Icon(Icons.collections_bookmark_outlined),
-            title: Text(entry.key),
-            subtitle: Text(
-              '${entry.value.where(widget.state.favorites.containsKey).length} images',
-            ),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => _LibraryItemsPage(
-                  state: widget.state,
-                  engine: widget.engine,
-                  name: entry.key,
-                ),
-              ),
-            ),
-            trailing: PopupMenuButton<String>(
-              onSelected: (action) async {
-                if (action == 'cover') {
-                  final candidates = entry.value
-                      .where(widget.state.favorites.containsKey)
-                      .toList();
-                  final chosen = await showDialog<String>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('Choose collection cover'),
-                      content: SizedBox(
-                        width: 480,
-                        height: 360,
-                        child: candidates.isEmpty
-                            ? const Text(
-                                'Add a saved image to this collection first.',
+                  ),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        height: 150,
+                        child: cover?['preview_url'] is String
+                            ? NativeMediaImage(
+                                provider: cover!['provider'] as String,
+                                url: cover['preview_url'] as String,
+                                size: 440,
+                                fit: BoxFit.cover,
                               )
-                            : ListView.builder(
-                                itemCount: candidates.length,
-                                itemBuilder: (_, index) {
-                                  final key = candidates[index];
-                                  final item = widget.state.favorites[key]!;
-                                  return ListTile(
-                                    title: Text(item['title'] as String),
-                                    subtitle: Text(item['provider'] as String),
-                                    onTap: () => Navigator.pop(context, key),
-                                  );
-                                },
+                            : const Icon(
+                                Icons.collections_bookmark_outlined,
+                                size: 40,
                               ),
                       ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Cancel'),
+                      ListTile(
+                        title: Text(
+                          entry.key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ],
-                    ),
-                  );
-                  if (chosen != null &&
-                      mounted &&
-                      entry.value.contains(chosen)) {
-                    widget.state.changeLibrary((saved, groups, covers, _) {
-                      covers[entry.key] = chosen;
-                    });
-                    setState(() {});
-                  }
-                }
-                if (!context.mounted) return;
-                if (action == 'rename') {
-                  final name = await widget.state.askText(
-                    context,
-                    'Rename collection',
-                    initial: entry.key,
-                    validate: (name) => name == entry.key
-                        ? null
-                        : widget.state.newCollectionNameProblem(name),
-                  );
-                  if (name != null &&
-                      name.isNotEmpty &&
-                      !widget.state.collections.containsKey(name) &&
-                      mounted) {
-                    widget.state.changeLibrary((saved, groups, covers, _) {
-                      groups[name] = groups.remove(entry.key)!;
-                      final cover = covers.remove(entry.key);
-                      if (cover != null) {
-                        covers[name] = cover;
-                      }
-                    });
-                    setState(() {});
-                  }
-                }
-                if (action == 'remove') {
-                  if (!context.mounted) return;
-                  final yes = await showDialog<bool>(
-                    context: context,
-                    builder: (c) => AlertDialog(
-                      title: Text('Remove ${entry.key}?'),
-                      content: const Text(
-                        'Saved favorites and downloaded files are preserved.',
+                        subtitle: Text(
+                          '${entry.value.where(widget.state.favorites.containsKey).length} images',
+                        ),
+                        trailing: PopupMenuButton<String>(
+                          onSelected: (action) async {
+                            if (action == 'cover') {
+                              final candidates = entry.value
+                                  .where(widget.state.favorites.containsKey)
+                                  .toList();
+                              final chosen = await showDialog<String>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Choose collection cover'),
+                                  content: SizedBox(
+                                    width: 480,
+                                    height: 360,
+                                    child: candidates.isEmpty
+                                        ? const Text(
+                                            'Add a saved image to this collection first.',
+                                          )
+                                        : ListView.builder(
+                                            itemCount: candidates.length,
+                                            itemBuilder: (_, index) {
+                                              final key = candidates[index];
+                                              final item =
+                                                  widget.state.favorites[key]!;
+                                              return ListTile(
+                                                title: Text(
+                                                  item['title'] as String,
+                                                ),
+                                                subtitle: Text(
+                                                  item['provider'] as String,
+                                                ),
+                                                onTap: () =>
+                                                    Navigator.pop(context, key),
+                                              );
+                                            },
+                                          ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: const Text('Cancel'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (chosen != null &&
+                                  mounted &&
+                                  entry.value.contains(chosen)) {
+                                widget.state.changeLibrary((
+                                  saved,
+                                  groups,
+                                  covers,
+                                  _,
+                                ) {
+                                  covers[entry.key] = chosen;
+                                });
+                                setState(() {});
+                              }
+                            }
+                            if (!context.mounted) return;
+                            if (action == 'rename') {
+                              final name = await widget.state.askText(
+                                context,
+                                'Rename collection',
+                                initial: entry.key,
+                                validate: (name) => name == entry.key
+                                    ? null
+                                    : widget.state.newCollectionNameProblem(
+                                        name,
+                                      ),
+                              );
+                              if (name != null &&
+                                  name.isNotEmpty &&
+                                  !widget.state.collections.containsKey(name) &&
+                                  mounted) {
+                                widget.state.changeLibrary((
+                                  saved,
+                                  groups,
+                                  covers,
+                                  _,
+                                ) {
+                                  groups[name] = groups.remove(entry.key)!;
+                                  final cover = covers.remove(entry.key);
+                                  if (cover != null) {
+                                    covers[name] = cover;
+                                  }
+                                });
+                                setState(() {});
+                              }
+                            }
+                            if (action == 'remove') {
+                              if (!context.mounted) return;
+                              final yes = await showDialog<bool>(
+                                context: context,
+                                builder: (c) => AlertDialog(
+                                  title: Text('Remove ${entry.key}?'),
+                                  content: const Text(
+                                    'Saved favorites and downloaded files are preserved.',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(c, false),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(c, true),
+                                      child: const Text('Remove'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (yes == true && mounted) {
+                                widget.state.changeLibrary((
+                                  saved,
+                                  groups,
+                                  covers,
+                                  _,
+                                ) {
+                                  groups.remove(entry.key);
+                                  covers.remove(entry.key);
+                                });
+                                setState(() {});
+                              }
+                            }
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'rename',
+                              child: Text('Rename'),
+                            ),
+                            PopupMenuItem(
+                              value: 'cover',
+                              child: Text('Choose cover'),
+                            ),
+                            PopupMenuItem(
+                              value: 'remove',
+                              child: Text('Remove collection'),
+                            ),
+                          ],
+                        ),
                       ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(c, false),
-                          child: const Text('Cancel'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(c, true),
-                          child: const Text('Remove'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (yes == true && mounted) {
-                    widget.state.changeLibrary((saved, groups, covers, _) {
-                      groups.remove(entry.key);
-                      covers.remove(entry.key);
-                    });
-                    setState(() {});
-                  }
-                }
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'rename', child: Text('Rename')),
-                PopupMenuItem(value: 'cover', child: Text('Choose cover')),
-                PopupMenuItem(
-                  value: 'remove',
-                  child: Text('Remove collection'),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-          ),
-        );
-      }),
+              ),
+            );
+          }),
+        ],
+      ),
     ],
   );
 }
@@ -4383,9 +4918,9 @@ class _DownloadsPage extends StatefulWidget {
 class _DownloadsPageState extends State<_DownloadsPage> {
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(24),
     children: [
-      Text('Downloads', style: Theme.of(context).textTheme.headlineMedium),
+      Text('Downloads', style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 12),
       Text(
         'Files are verified before completion. Up to ${widget.state.downloadConcurrency} workers per batch; original source permissions apply.',
@@ -4397,6 +4932,7 @@ class _DownloadsPageState extends State<_DownloadsPage> {
         ),
       ...widget.state.downloads.map(
         (job) => Card(
+          margin: const EdgeInsets.only(top: 8),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
