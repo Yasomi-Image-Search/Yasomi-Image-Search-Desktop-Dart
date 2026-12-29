@@ -185,7 +185,7 @@ void main() {
         await idnBackupRoot.delete(recursive: true);
       }
       await tester.pumpAndSettle();
-      expect(find.text('Hybrid Search'), findsOneWidget);
+      expect(find.text('Hybrid Search'), findsWidgets);
       await capture(screenshot, 'home');
       expect(find.text('Tumblr'), findsNothing);
       await tester.tap(find.textContaining('Show website-only sources'));
@@ -228,13 +228,28 @@ void main() {
       }
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Collections'));
+      await tester.tap(railItem('Collections'));
       await tester.pumpAndSettle();
       expect(find.text('Your collections'), findsOneWidget);
       await capture(screenshot, 'collections');
+      await tester.tap(railItem('Settings'));
+      await tester.pumpAndSettle();
+      await capture(screenshot, 'settings');
+      expect(state.updatePreferences({'lightTheme': true}), isTrue);
+      await tester.tap(railItem('Discover'));
+      await tester.pumpAndSettle();
+      await capture(screenshot, 'home-light');
+      await tester.tap(find.text('Hybrid Search').first);
+      await tester.pumpAndSettle();
+      await capture(screenshot, 'hybrid-light');
     },
   );
 }
+
+/// The rail shows a label in wide windows and a tooltip in narrow ones.
+Finder railItem(String label) => find.text(label).evaluate().isEmpty
+    ? find.byTooltip(label)
+    : find.text(label);
 
 Future<void> capture(GlobalKey key, String name) async {
   if (!const bool.fromEnvironment('YASOMI_CAPTURE_SCREENSHOTS')) return;

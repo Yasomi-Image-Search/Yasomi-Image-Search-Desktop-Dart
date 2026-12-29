@@ -114,7 +114,7 @@ void main() {
         Theme.of(tester.element(find.byType(Card).first)).cardTheme.color,
         baseline,
       );
-      await tester.tap(find.text('Settings'));
+      await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Local diagnostics'),

@@ -252,10 +252,11 @@ void main() {
       ]);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Settings'));
+      await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       final reset = find.text('Reset preferences');
       await tester.scrollUntilVisible(reset, 300);
+      await tester.pumpAndSettle();
       await tester.tap(reset);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reset'));
@@ -294,9 +295,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Favorites'));
+      await tester.tap(find.byTooltip('Favorites'));
       await tester.pumpAndSettle();
       for (var i = 0; i < 3; i++) {
+        // The previous confirmation covers titles at the bottom of the window.
+        tester
+            .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+            .removeCurrentSnackBar();
+        await tester.ensureVisible(find.text('Work $i'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Work $i'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Download'));
@@ -502,6 +509,8 @@ void main() {
     await tester.pumpAndSettle();
     final before = List<String>.of(engine.calls);
     expect(before, isNotEmpty);
+    await tester.tap(find.text('Sources (2)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'NASA'));
     await tester.pumpAndSettle();
     expect(engine.calls, before);
@@ -580,7 +589,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Performance mode'));
     await tester.pumpAndSettle();
@@ -599,7 +608,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Collections'));
+      await tester.tap(find.byTooltip('Collections'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New'));
       await tester.pumpAndSettle();
@@ -728,7 +737,7 @@ void main() {
     );
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     final privateToggle = find.widgetWithText(SwitchListTile, 'Private search');
     await tester.scrollUntilVisible(privateToggle, 350);
@@ -740,7 +749,7 @@ void main() {
       (await SharedPreferences.getInstance()).getBool('privateSearch'),
       false,
     );
-    await tester.tap(find.text('Discover'));
+    await tester.tap(find.byTooltip('Discover'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('NASA'));
     await tester.pumpAndSettle();
@@ -786,7 +795,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Collections'));
+      await tester.tap(find.byTooltip('Collections'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
@@ -841,7 +850,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     final reset = find.widgetWithText(ListTile, 'Reset preferences');
     await tester.scrollUntilVisible(reset, 350);

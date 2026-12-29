@@ -547,6 +547,7 @@ class _AccountManagerState extends ConsumerState<AccountManager> {
         const SizedBox(height: 24),
         ...identities.map(
           (account) => Card(
+            margin: const EdgeInsets.only(top: 8),
             child: ListTile(
               leading: PrivateAccountImage(
                 account: account['id'] as String,
