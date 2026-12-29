@@ -1147,6 +1147,7 @@ class _YasomiAppState extends ConsumerState<YasomiApp> {
           side: BorderSide.none,
           backgroundColor: colors.surfaceContainerHighest,
         ),
+        sliderTheme: SliderThemeData(inactiveTrackColor: colors.outlineVariant),
         scrollbarTheme: ScrollbarThemeData(
           thickness: const WidgetStatePropertyAll(6),
           radius: const Radius.circular(8),
@@ -2516,7 +2517,8 @@ class _SettingsSection extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topLeft,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 840),
       child: Card(
@@ -3051,6 +3053,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
           onSubmitted: (_) => search(),
           decoration: InputDecoration(
             hintText: 'Search images…',
+            contentPadding: const EdgeInsets.symmetric(vertical: 14),
             prefixIcon: const Icon(Icons.search),
             suffixIcon: IconButton(
               tooltip: 'Search',
@@ -3065,6 +3068,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
           onSubmitted: (_) => openWebsite(),
           decoration: const InputDecoration(
             hintText: 'Search Pinterest…',
+            contentPadding: EdgeInsets.symmetric(vertical: 14),
             prefixIcon: Icon(Icons.search),
           ),
         );
@@ -3122,131 +3126,137 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: DropdownButtonHideUnderline(
-              child: Wrap(
-                spacing: 12,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (widget.providers.length > 1)
-                    FilterChip(
-                      avatar: const Icon(Icons.layers_outlined, size: 18),
-                      showCheckmark: false,
-                      label: Text('Sources (${selected.length})'),
-                      selected: showSources,
-                      onSelected: (open) => setState(() => sourcesOpen = open),
-                    ),
-                  if (selected.isNotEmpty) ...[
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.filter_list),
-                      label: Text(
-                        filters.isEmpty
-                            ? 'Local filters'
-                            : 'Local filters (${filters.length})',
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (widget.providers.length > 1)
+                      FilterChip(
+                        avatar: const Icon(Icons.layers_outlined, size: 18),
+                        showCheckmark: false,
+                        label: Text('Sources (${selected.length})'),
+                        selected: showSources,
+                        onSelected: (open) =>
+                            setState(() => sourcesOpen = open),
                       ),
-                      onPressed: () async {
-                        final updated = await showDialog<Json>(
-                          context: context,
-                          builder: (_) => LocalFiltersDialog(initial: filters),
-                        );
-                        if (updated == null || !mounted) return;
-                        setState(() {
-                          filters = updated;
-                          errors.remove('presentation');
-                        });
-                        await refreshPresentation(generation);
-                      },
-                    ),
-                    FilterChip(
-                      label: const Text('Match similar previews'),
-                      selected: visualMatching,
-                      onSelected: (enabled) {
-                        setState(() {
-                          clearPreviewSamples();
-                          visualMatching = enabled;
-                        });
-                        unawaited(refreshPresentation(generation));
-                      },
-                    ),
-                    DropdownButton<String>(
-                      value: ordering,
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'balanced',
-                          child: Text('Balanced sources'),
+                    if (selected.isNotEmpty) ...[
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.filter_list),
+                        label: Text(
+                          filters.isEmpty
+                              ? 'Local filters'
+                              : 'Local filters (${filters.length})',
                         ),
-                        DropdownMenuItem(
-                          value: 'local_relevance',
-                          child: Text('Local relevance'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'provider_order',
-                          child: Text('Provider order'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'newest_reported_date',
-                          child: Text('Newest reported date'),
-                        ),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) {
-                          setState(() => ordering = v);
-                          refreshPresentation(generation);
-                        }
-                      },
-                    ),
-                    DropdownButton<String>(
-                      value: presentation,
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'masonry',
-                          child: Text('Masonry'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'grouped',
-                          child: Text('Grouped by source'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'tabs',
-                          child: Text('Source tabs'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'side_by_side',
-                          child: Text('Side by side'),
-                        ),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) setState(() => presentation = v);
-                      },
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          widget.state.safeOnly
-                              ? Icons.shield_outlined
-                              : Icons.visibility_outlined,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            widget.state.safeOnly
-                                ? 'Safe-only · unrated content hidden'
-                                : 'Unrated and mature results allowed',
-                            style: Theme.of(context).textTheme.bodySmall,
+                        onPressed: () async {
+                          final updated = await showDialog<Json>(
+                            context: context,
+                            builder: (_) =>
+                                LocalFiltersDialog(initial: filters),
+                          );
+                          if (updated == null || !mounted) return;
+                          setState(() {
+                            filters = updated;
+                            errors.remove('presentation');
+                          });
+                          await refreshPresentation(generation);
+                        },
+                      ),
+                      FilterChip(
+                        label: const Text('Match similar previews'),
+                        selected: visualMatching,
+                        onSelected: (enabled) {
+                          setState(() {
+                            clearPreviewSamples();
+                            visualMatching = enabled;
+                          });
+                          unawaited(refreshPresentation(generation));
+                        },
+                      ),
+                      DropdownButton<String>(
+                        value: ordering,
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'balanced',
+                            child: Text('Balanced sources'),
                           ),
-                        ),
-                      ],
-                    ),
+                          DropdownMenuItem(
+                            value: 'local_relevance',
+                            child: Text('Local relevance'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'provider_order',
+                            child: Text('Provider order'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'newest_reported_date',
+                            child: Text('Newest reported date'),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) {
+                            setState(() => ordering = v);
+                            refreshPresentation(generation);
+                          }
+                        },
+                      ),
+                      DropdownButton<String>(
+                        value: presentation,
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'masonry',
+                            child: Text('Masonry'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'grouped',
+                            child: Text('Grouped by source'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'tabs',
+                            child: Text('Source tabs'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'side_by_side',
+                            child: Text('Side by side'),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) setState(() => presentation = v);
+                        },
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            widget.state.safeOnly
+                                ? Icons.shield_outlined
+                                : Icons.visibility_outlined,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              widget.state.safeOnly
+                                  ? 'Safe-only · unrated content hidden'
+                                  : 'Unrated and mature results allowed',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
         if (widget.providers.length > 1 && showSources)
           Card(
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Padding(
+            child: Container(
+              width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
